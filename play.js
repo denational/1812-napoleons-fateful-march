@@ -181,6 +181,8 @@ const PLACE_DEPOT = 7
 const FORAGE = 8
 const DUMMY_ORDER = 9
 
+const ORDER_TYPE_NAMES = ["Forced March", "Cavalry Patrols", "March", "Evade", "Defend", "Rally", "Cossack Raid", "Place Depot", "Forage", "Dummy"]
+
 /* TIME */
 const JUNE_5 = 0
 const JULY_R = 1
@@ -414,6 +416,10 @@ function get_order_type_selector(type) {
 	case DUMMY_ORDER:		return "dummy_order"
 	default:			return type
 	}
+}
+
+function order_type_name(type) {
+	return ORDER_TYPE_NAMES[type]
 }
 
 function get_order_keyword(order) {
@@ -825,6 +831,10 @@ function on_init() {
 
 	define_layout_track_v("track-initiative", 1, 4, layout["Initiative Track"])
 	define_marker("initiative", 0)
+
+	/* CUSTOM MARKERS/REMINDERS */
+	define_marker("platov_order", 0)
+	define_marker("superior_staff_officers_order", 0)
 }
 
 //=== UPDATE VIEW ===
@@ -1200,8 +1210,12 @@ function update_orders() {
 
 
 	if (V.selected_orders) {
-		for (let o of V.selected_orders) {
-			update_keyword("order", o, "selected")
+		for (let order of V.selected_orders) {
+			update_keyword("order", order, "selected")
+			if (R === RUSSIA && V.platov_order === order)
+				populate("order", order, "platov_order", 0)
+			if (R === FRANCE && V.superior_staff_officers_order === order)
+				populate("order", order, "superior_staff_officers_order", 0)
 		}
 	}
 
@@ -1348,7 +1362,9 @@ function escape_text(text) {
 	text = escape_tip_class_sub(text, /CR(\d+)/g, "card-tip ru", "card card_$1", data.cards.map(card => card.name))
 	text = escape_tip_class_sub(text, /CF(\d+)/g, "card-tip fr", "card card_$1", data.cards.map(card => card.name))
 	text = escape_tip_light(text, /S(\d+)/g, "area-tip", "area", data.areas.map(s => `${process_area_name(s.name)} (${s.zone})`))
-	text = escape_tip_light(text, /L(\d+)/g, "tip", "leader", data.leaders.map(leader => leader.log_name))
+	text = escape_tip_light(text, /L(\d+)/g, "tip", "leader_$1", data.leaders.map(leader => leader.log_name))
+	text = escape_tip_light(text, /OR(\d+)/g, "tip", "order ru", ORDER_TYPE_NAMES)
+	text = escape_tip_light(text, /OF(\d+)/g, "tip", "order fr", ORDER_TYPE_NAMES)
 
 	text = escape_dice(text, /\b(battle_fr|battle_ru)([0-6])\b/g)
 	text = escape_dice(text, /\b([W])([0-6])\b/g)
