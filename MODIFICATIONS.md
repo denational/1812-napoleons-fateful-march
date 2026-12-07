@@ -12,7 +12,7 @@ This is handled automatically, so we should never need to directly trigger a for
 ```
 	fork()								// Branches G.L into an array of local states.
 	join()								// Joins G.L back into a single call stack if certain conditions are met.
-	advance_local_state(player? = A)	// Advances a player's 'local state' to the next local state they are eligible to perform.
+	advance_local_state(player? = A)				// Advances a player's 'local state' to the next local state they are eligible to perform.
 ```
 ### Polymorphism
 In a multi-active state, `L` is updated to the current role's branch of `G.L` (`G.L[R]`).
@@ -48,7 +48,7 @@ Some states (see `select_orders` for an example) are best defined as a series of
 Each local state is defined as such:
 ```
 	{
-		eligible(player) { ... }	// Returns a boolean indicating whether the player can perform this local state.
+		eligible(player) { ... }		// Returns a boolean indicating whether the player can perform this local state.
 		on_prompt() { ... }			// Prompt and actions corresponding to this state.
 		on_order() { ... }			// Example of an action handler.
 	}

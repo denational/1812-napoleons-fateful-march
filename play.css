@@ -339,6 +339,18 @@ body.France header.your_turn {background-color: var(--france);}
 .piece.order.hidden.ru { background-image: url(orders.1x/ru_order_back.webp)}
 .piece.order.hidden.fr { background-image: url(orders.1x/fr_order_back.webp)}
 
+.piece.order > .marker {
+	top: -15px; left: -15px;
+}
+
+.marker.platov_order, .marker.superior_staff_officers_order {
+	width: 40px;
+	height: 40px;
+}
+
+.marker.platov_order { background-image: url(counters.1x/ru_leader_platov.webp); }
+.marker.superior_staff_officers_order { background-image: url(counters.1x/fr_leader_napoleon.webp); }
+
 /* TROOPS */
 
 body.hide-pieces .sp { display: none }

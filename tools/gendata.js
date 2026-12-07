@@ -47,8 +47,8 @@ function set_add(set, item) {
 
 
 //=== AREAS ===
-const names = 'names.csv'
-const connections = 'mapped_connections.csv'
+const names = 'tools/names.csv'
+const connections = 'tools/mapped_connections.csv'
 
 data.areas = [ {name: "Pool"} ]
 data.connections = [[]]
@@ -194,8 +194,8 @@ fs.createReadStream(names)
 
 				/* FRANCE */
 				def_card(FRANCE,    0,  "Dummy",                     	"dummy_fr",						BOTH,   DUMMY,  0)
-				def_card(FRANCE,    1,  "Hard Marching",             	"hard_marching_1",				SUMMER, EVENT,  4, true)
-				def_card(FRANCE,    2,  "Hard Marching",             	"hard_marching_2",				SUMMER, EVENT,  4, true)
+				def_card(FRANCE,    1,  "Hard Marching",             	"hard_marching",				SUMMER, EVENT,  4, true)
+				def_card(FRANCE,    2,  "Hard Marching",             	"hard_marching",				SUMMER, EVENT,  4, true)
 				def_card(FRANCE,    3,  "War Weariness",             	"war_weariness",				SUMMER, EVENT,  3, true)
 				def_card(FRANCE,    4,  "Holy Mother Russia",        	"holy_mother_russia_fr",		SUMMER, EVENT,  3, true)
 				def_card(FRANCE,    5,  "Polish Support",            	"polish_support",				SUMMER, EVENT,  2, true)
