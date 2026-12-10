@@ -308,11 +308,6 @@ const ALL_FRENCH_LEADERS = ALL_LEADERS.filter(leader => leader_faction(leader) =
 
 const NUM_LEADERS = 14
 
-const LEADERS_WHO_CAN_CHANGE_ORDERS = [
-	[ L_KUTUZOV, L_DE_TOLLY, L_BAGRATION, L_CHICHAGOV ],
-	[ L_NAPOLEON, L_DAVOUT, L_SCHWARZENBERG ]
-]
-
 /* ORDERS */
 const FORCED_MARCH = 0
 const CAVALRY_PATROLS = 1
@@ -1179,7 +1174,7 @@ function add_to_orders_by_type(order) {
 }
 
 function place_order_of_type(player, type, area) {
-	const order = orders_at_area(player, area).find(o => order_type(o) === type)
+	const order = orders_at_area(player, POOL).find(o => order_type(o) === type)
 	place_order(order, area)
 	return order
 }
@@ -3270,7 +3265,6 @@ P.place_orders = script(`
 		call poor_communications_resolve
 	}
 	call end_place_orders_events
-	eval { finish("WIP", "test") }
 `)
 
 P.begin_place_orders_events = new PlayEvents([ C_INFIGHTING_AND_INTRIGUE, C_LETHARGIC_PURSUIT ], false)
@@ -3426,6 +3420,356 @@ P.do_place_orders = {
 		end()
 	}
 }
+
+// === CHANGE ORDERS ===
+
+const LEADER_ABILITY_TYPES = Object.freeze({
+	[L_KUTUZOV]: RALLY,
+	[L_DE_TOLLY]: EVADE,
+	[L_BAGRATION]: DEFEND,
+	[L_CHICHAGOV]: FORCED_MARCH,
+	[L_NAPOLEON]: NONE, // Can change any order.
+	[L_DAVOUT]: MARCH,
+	[L_SCHWARZENBERG]: EVADE
+})
+
+function has_leader_ability(leader) {
+	return leader in LEADER_ABILITY_TYPES
+}
+
+function leader_ability_type(leader) {
+	return LEADER_ABILITY_TYPES[leader] ?? null
+}
+
+function current_order_type() {
+	const ph = phase()
+	if (ph === PHASE_BATTLES_PHASE)
+		return DEFEND
+	if (ph === PHASE_ATTRITION)
+		return FORAGE
+	if (is_order_phase())
+		return ph
+	return null
+}
+
+/* LEADER ABILITIES */
+// NOTE: Brian has noted that each leader may only change orders once per turn in multiple BGG forums.
+// (the rules do not explicitly state this)
+
+function mark_ability_used(leader) {
+	G.abilities_used |= 1 << leader
+}
+
+function mark_ability_unused(leader) {
+	G.abilities_used &= ~(1 << leader)
+}
+
+function has_used_ability(leader) {
+	return !!(G.abilities_used & (1 << leader))
+}
+
+/* CHANGEABILITY */
+
+function can_change_order(leader) {
+	const current_type = current_order_type()
+	const area = leader_location(leader)
+
+	if (!has_leader_ability(leader) || has_used_ability(leader) || !leader_on_map(leader) || !is_seniormost_leader(leader, area))
+		return false
+
+	switch(leader) {
+	case L_KUTUZOV:
+	case L_DE_TOLLY:
+	case L_BAGRATION:
+	case L_DAVOUT:
+		return could_change_order(leader)
+	case L_CHICHAGOV:
+	case L_SCHWARZENBERG:
+		return could_discard_card_to_place(leader)
+	case L_NAPOLEON:
+		if (is_event_active(C_INDECISION))
+			return false
+		return (has_order_of_type(FRANCE, current_type, area) && has_order_of_changeable_type(FRANCE, current_type, POOL))
+		|| (has_non_dummy_order(FRANCE, area) && has_order_of_type(FRANCE, current_type, POOL))
+	default:
+		throw `Unknown leader ability: ${leader}.`
+	}
+}
+
+function could_change_order(leader) {
+	const current_type = current_order_type()
+	const ability_type = leader_ability_type(leader)
+	const player = leader_faction(leader)
+	const area = leader_location(leader)
+
+	// If we are in a phase before the leader's ability type, we must change the current order to the leader's type.
+	if (current_type < ability_type)
+		return has_order_of_type(player, current_type, area) && has_order_of_type(player, ability_type, POOL)
+
+	// If we are in the phase of the leader's ability type, we can change any other non-dummy order to his order type.
+	if (current_type === ability_type)
+		return has_order_of_changeable_type(player, current_type, area) && has_order_of_type(player, ability_type, POOL)
+}
+
+function could_discard_card_to_place(leader) {
+	const current_type = current_order_type()
+	const ability_type = leader_ability_type(leader)
+	const player = leader_faction(leader)
+
+	return current_type === ability_type && has_any_card(player) && has_order_of_type(player, ability_type, POOL)
+}
+
+/* LOCAL STATE TEMPLATES */
+class OrderChange {
+	constructor(leader, type) {
+		this.leader = leader
+		this.type = type
+	}
+	_complete(placed, removed = null) {
+		this._save(placed, removed)
+		mark_ability_used(this.leader)
+		L.used_leaders.push(this.leader)
+		set_delete(L.eligible_leaders, this.leader)
+		if (L.eligible_leaders.length > 0)
+			L.state = "select_next_leader"
+	}
+	_save(placed, removed = null) {
+		if (removed !== null)
+			map_set(L.changes, this.leader, { placed, removed})
+		else
+			map_set(L.changes, this.leader, { placed })
+		push_undo()
+	}
+	_revert(undo_removal = true) {
+		const undo = map_get(L.changes, this.leader)
+		remove_order(undo.placed)
+		if (undo_removal && undo.removed !== undefined)
+			place_order(undo.removed, leader_location(this.leader))
+		map_delete(L.changes, this.leader)
+		mark_ability_unused(this.leader)
+		L.used_leaders.pop()
+		set_add(L.eligible_leaders, this.leader)
+	}
+}
+
+class ChangeOrderTo extends OrderChange {
+	on_prompt() {
+		const current_type = current_order_type()
+		const area = leader_location(this.leader)
+
+		V.prompt = `Change an order at ${format_area(area)} to a ${format_order_type(this.type)} order.`
+
+		if (current_type < this.type)
+			orders_at_area(A, area)
+				.filter(order => order_type(order) === current_type)
+				.forEach(action_order)
+
+		if (current_type === this.type) {
+			orders_at_area(A, area)
+				.filter(order => order_type(order) !== DUMMY_ORDER && order_type(order) !== current_type)
+				.forEach(action_order)
+		}
+	}
+	on_order(order) {
+		remove_order(order)
+		const replacement = place_order_of_type(A, leader_ability_type(this.leader), leader_location(this.leader))
+		this._complete(replacement, order)
+	}
+	_undo(_) {
+		this._revert()
+	}
+}
+
+class DiscardCardToPlace extends OrderChange {
+	on_begin() {
+		L.discarded = -1
+	}
+	on_prompt() {
+		const ability_type = leader_ability_type(this.leader)
+		const area = leader_location(this.leader)
+
+		if (L.discarded === -1) {
+			prompt_leader(this.leader, `Discard a card to place a ${format_order_type(ability_type)} order.`)
+			non_dummy_cards_in_hand(A).forEach(action_card)
+		} else {
+			prompt_leader(this.leader, `Place a ${format_order_type(ability_type)} order at ${format_area(area)}.`)
+			orders_at_area(A, POOL).filter(order => order_type(order) === ability_type).forEach(action_order)
+			action_area(area)
+		}
+	}
+	on_card(card) {
+		L.discarded = card
+		discard_card(card)
+		push_undo()
+	}
+	on_order(order) {
+		place_order(order, leader_location(this.leader))
+		this._complete(order)
+	}
+	_undo(new_L) {
+		if (map_has(new_L.changes, this.leader)) {
+			this._revert()
+		} else {
+			add_to_hand(new_L.discarded)
+			new_L.discarded = -1
+		}
+	}
+}
+
+class NapoleonChange extends OrderChange {
+	constructor(_, __) { super(L_NAPOLEON, NONE) }
+	on_prompt() {
+		const area = leader_location(L_NAPOLEON)
+		if (!map_has(L.changes, L_NAPOLEON) || !map_get(L.changes, L_NAPOLEON).removed) {
+			prompt_leader(L_NAPOLEON, `Change an order at ${format_area(area)} to any non-Dummy order.`)
+
+			// Can change an order of the current type to any upcoming type.
+			if (has_order_of_type(L_NAPOLEON, L.current_type, area) && has_order_of_changeable_type(A, L.current_type, POOL)) {
+				for (let order of orders_at_area(A, area))  {
+					if (order_type(order) === L.current_type)
+						action_order(order)
+				}
+			}
+
+			// Can change any non-dummy order to an order of the current type.
+			if (has_order_of_type(A, L.current_type, POOL) && has_non_dummy_order(A, area)) {
+				for (let order of orders_at_area(A, area)) {
+					if (order_type(order) !== DUMMY_ORDER && order_type(order) !== L.current_type)
+						action_order(order)
+				}
+			}
+		} else {
+			V.prompt = `Select an non-Dummy order of an upcoming type to place at ${format_area(area)}.`
+			for (let order of orders_at_area(A, POOL)) {
+				if (order_type(order) > L.current_type)
+					action_order(order)
+			}
+		}
+	}
+	on_order(order) {
+		if (!map_has(L.changes, L_NAPOLEON) || !map_get(L.changes, L_NAPOLEON).removed) {
+			remove_order(order)
+			if (order_type(order) !== L.current_type) {
+				const replacement = place_order_of_type(A, L.current_type, leader_location(L_NAPOLEON))
+				this._complete(replacement, order)
+			} else {
+				this._save(null, order)
+			}
+		} else {
+			place_order(order, leader_location(L_NAPOLEON))
+			this._complete(order, map_get(L.changes, L_NAPOLEON).removed)
+		}
+	}
+	_undo(_) {
+		this._revert(!map_get(L.changes, L_NAPOLEON).placed)
+	}
+}
+
+function has_leader_who_could_change(player) {
+	for (let leader = first_leader(player); leader <= last_leader(player); ++leader) {
+		if (can_change_order(leader))
+			return true
+	}
+	return false
+}
+
+function all_leaders(player) {
+	return player === RUSSIA ? ALL_RUSSIAN_LEADERS : ALL_FRENCH_LEADERS
+}
+
+P.change_orders = function() {
+	let active = []
+	for (let player = RUSSIA; player <= FRANCE; ++player) {
+		if (has_leader_who_could_change(player))
+			set_add(active, player)
+	}
+	active = active.length === 1 ? active[0] : MULTI_ACTIVE
+	goto_active(active, "do_change_orders")
+}
+
+P.do_change_orders = {
+	_begin() {
+		L.current_type = current_order_type()
+		// Explicitly log order type when the order name is different from the phase name.
+		log_h3(`Change Orders` + ((L.current_type === DEFEND || L.current_type === FORAGE) ? `– ${format_order_type(L.current_type)}` : ""))
+		L.state = "select_next_leader"
+		L.used_leaders = []
+		L.changes = []
+		L.has_discarded = false
+		if (!Array.isArray(G.active))
+			L.eligible_leaders = all_leaders(A).filter(leader => can_change_order(leader))
+	},
+	_fork(new_L, player) {
+		new_L.eligible_leaders = all_leaders(player).filter(leader => can_change_order(leader))
+	},
+	states: {
+		"select_next_leader": {
+			update_leaders() {
+				L.eligible_leaders = all_leaders(A).filter(leader => can_change_order(leader))
+			},
+			on_begin() {
+				this.update_leaders()
+			},
+			on_prompt() {
+				V.prompt = `Use leader abilties to change orders. (Available leaders: ${L.eligible_leaders.map(format_leader)})`
+				L.eligible_leaders.forEach(leader => {
+					action_leader(leader)
+					button_leader(leader)
+				})
+				button_pass()
+			},
+			on_leader_button(leader) {
+				this.on_leader(leader)
+			},
+			on_leader(leader) {
+				push_undo()
+				L.state = leader
+			},
+		},
+		[L_KUTUZOV]: new ChangeOrderTo(L_KUTUZOV, RALLY),
+		[L_DE_TOLLY]: new ChangeOrderTo(L_DE_TOLLY, EVADE),
+		[L_BAGRATION]: new ChangeOrderTo(L_BAGRATION, DEFEND),
+		[L_CHICHAGOV]: new DiscardCardToPlace(L_CHICHAGOV, FORCED_MARCH),
+		[L_NAPOLEON]: new NapoleonChange(),
+		[L_DAVOUT]: new ChangeOrderTo(L_DAVOUT, MARCH),
+		[L_SCHWARZENBERG]: new ChangeOrderTo(L_SCHWARZENBERG, MARCH)
+	},
+	prompt() {
+		if (L.eligible_leaders.length === 0) {
+			V.prompt = `Change Orders: All done.`
+			button_confirm()
+		} else {
+			this.states[L.state].on_prompt()
+		}
+	},
+	order(order) {
+		this.states[L.state].on_order(order)
+	},
+	card(card) {
+		this.states[L.state].on_card(card)
+	},
+	leader(leader) {
+		this.states[L.state].on_leader_button(leader)
+	},
+	leader_button(leader) {
+		this.states[L.state].on_leader_button(leader)
+	},
+	_undo(new_L) {
+		this.states[L.state]._undo(new_L)
+	},
+	confirm() {
+		clear_undo()
+		end()
+	}
+}
+
+// === EXECUTE ORDERS ===
+
+P.execute_orders = script(`
+	goto change_orders
+	return -1
+`)
+
 
 // === EVENTS ===
 function event_state(event) {
