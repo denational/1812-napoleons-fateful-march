@@ -1,16 +1,118 @@
-var G, L, A, R, V, P = {}
+/* MODIFIED FRAMEWORK FOR 1812 */
 
-/*
-const ROLES = []
-const SCENARIOS = []
-function on_setup(scenario, options) {}
-function on_static_view() {}
-function on_view() {}
-function on_query(q) {}
-function on_assert() {}
-*/
+function opponent(player) {
+	return 1 - player
+}
 
-/* FRAMEWORK */
+function random(range) {
+	// An MLCG using integer arithmetic with doubles.
+	// https://www.ams.org/journals/mcom/1999-68-225/S0025-5718-99-00996-5/S0025-5718-99-00996-5.pdf
+	// m = 2**35 − 31
+	return (G.seed = G.seed * 200105 % 34359738337) % range
+}
+
+function random_bigint(range) {
+	// Largest MLCG that will fit its state in a double.
+	// Uses BigInt for arithmetic, so is an order of magnitude slower.
+	// https://www.ams.org/journals/mcom/1999-68-225/S0025-5718-99-00996-5/S0025-5718-99-00996-5.pdf
+	// m = 2**53 - 111
+	return (G.seed = Number(BigInt(G.seed) * 5667072534355537n % 9007199254740881n)) % range
+}
+
+function shuffle(list) {
+	// Fisher-Yates shuffle
+	var i, j, tmp
+	for (i = list.length - 1; i > 0; --i) {
+		j = random(i + 1)
+		tmp = list[j]
+		list[j] = list[i]
+		list[i] = tmp
+	}
+}
+
+function shuffle_bigint(list) {
+	// Fisher-Yates shuffle
+	var i, j, tmp
+	for (i = list.length - 1; i > 0; --i) {
+		j = random_bigint(i + 1)
+		tmp = list[j]
+		list[j] = list[i]
+		list[i] = tmp
+	}
+}
+
+// NOTE: Multi-active states in 1812 are handled differently from other RTT games.
+// We fork G.L into an array, which gives us more freedom to do things not usually possible within the framework.
+function is_multi_active() {
+	return Array.isArray(G.L)
+}
+
+// NOTE: The functions below have been modified to support a limited undo in multi-active states.
+function clear_undo() {
+	if (is_multi_active()) {
+		if (G.undo?.[R])
+			G.undo[R].length = 0
+	} else {
+		if (G.undo)
+			G.undo.length = 0
+	}
+}
+
+// NOTE: In a multi-active state, we only copy the active player's L.
+function push_undo() {
+	var copy = {}, k, v
+	if (is_multi_active()) {
+		if (G.undo[R]) {
+			for (k in L) {
+				v = L[k]
+				if (k === "L")
+					continue
+				else if (typeof v === "object" && v !== null)
+					v = object_copy(v)
+				copy[k] = v
+			}
+		}
+		G.undo[R].push(copy)
+	} else {
+		if (G.undo) {
+			for (k in G) {
+				v = G[k]
+				if (k === "undo")
+					continue
+				else if (k === "log")
+					v = v.length
+				else if (typeof v === "object" && v !== null)
+					v = object_copy(v)
+				copy[k] = v
+			}
+			G.undo.push(copy)
+		}
+	}
+}
+
+// NOTE: Some states will define an optional method "_undo".
+// This is used to manually revert any properties on G that might have been modified.
+function pop_undo() {
+	if (is_multi_active()) {
+		if (G.undo[R]) {
+			var save_L = G.L[R].L
+			G.L[R] = G.undo[R].pop()
+			P[G.L[R].P]?._undo?.(G.L[R])
+			G.L[R].L = save_L
+			L = G.L[R]
+			A = L.A
+		}
+	} else {
+		if (G.undo) {
+			var save_log = G.log
+			var save_undo = G.undo
+			G = save_undo.pop()
+			save_log.length = G.log
+			G.log = save_log
+			G.undo = save_undo
+		}
+	}
+}
 
 function log(s) {
 	if (s === undefined) {
@@ -21,101 +123,35 @@ function log(s) {
 	}
 }
 
+function prompt(s) {
+	V.prompt = s
+}
+
+function button(verb, enabled = true) {
+	V.actions[verb] = !!enabled | 0
+}
+
+function action(verb, noun) {
+	if (!(verb in V.actions))
+		V.actions[verb] = []
+	set_add(V.actions[verb], noun)
+}
+
 function active(new_A) {
 	A = L.A = new_A
 }
 
-function button(action, enabled = true) {
-	V.actions[action] = !!enabled | 0
-}
-
-function action(action, argument) {
-	if (!(action in V.actions))
-		V.actions[action] = []
-	set_add(V.actions[action], argument)
-}
-
 function finish(result, message) {
-	G.result = ROLES[result] ?? result
+	if (result < 0)
+		G.result = "Draw"
+	else if (Array.isArray(result))
+		G.result = result.map(r => ROLES[r] ?? result).join(", ")
+	else
+		G.result = ROLES[result] ?? result
 	A = -1
 	G.L = L = { A, message }
 	log()
 	log(message)
-}
-
-function fork() {
-	G.L.F = true
-	G.L = Array.from({length: ROLES.length}, (_, ix) => {
-		let new_L = object_copy(G.L)
-		new_L.A = ix
-		return new_L
-	})
-	G.undo = [[], []]
-	if (R !== null) {
-		L = G.L[R]
-		A = L.A
-	}
-}
-
-function join() {
-	if (Array.isArray(G.L) && G.L.every(local => local.A === -1 && local.F)) {
-		G.L = L = { A: (A = null), P: G.L[0].P, L: G.L[0].L }
-		G.undo.length = 0
-		return true
-	}
-	return false
-}
-
-function call_active(new_A, name, env) {
-	if (Array.isArray(G.L)) {
-		G.L[R] = L = { ...env, A: (A = R), P: name, I: 0, L: G.L[R] }
-		P[name]?._begin?.()
-	} else {
-		G.L = L = { ...env, A: (A = new_A), P: name, I: 0, L: G.L }
-		P[name]?._begin?.()
-		if (Array.isArray(new_A))
-			fork()
-	}
-}
-
-function goto_active(new_A, name, env) {
-	join()
-	P[L.P]?._end?.()
-	if (Array.isArray(G.L)) {
-		G.L[R] = L = { ...env, A: (A = R), P: name, I: 0, L: G.L[R].L }
-		P[name]?._begin?.()
-	} else {
-		G.L = L = { ...env, A: (A = new_A), P: name, I: 0, L: G.L.L }
-		P[name]?._begin?.()
-		if (Array.isArray(new_A))
-			fork()
-	}
-}
-
-function end(result) {
-	if (Array.isArray(G.L) && L.F) {
-		G.L[R].A = -1
-		L = G.L[R]
-		if (!join())
-			return
-	}
-	P[L.P]?._end?.()
-	if (Array.isArray(G.L)) {
-		G.L[R] = L = L.L
-	} else {
-		G.L = L = L.L
-	}
-	if (result !== undefined)
-		L.$ = result
-	A = L.A
-	P[L.P]?._resume?.()
-}
-
-function call_or_goto_active(new_A, pred, name, env) {
-	if (pred)
-		call_active(new_A, name, env)
-	else
-		goto_active(new_A, name, env)
 }
 
 function call(name, env) {
@@ -126,8 +162,145 @@ function goto(name, env) {
 	goto_active(A, name, env)
 }
 
+function call_opponent(name, env) {
+	call_active(opponent(A), name, env)
+}
+
+function goto_opponent(name, env) {
+	goto_active(opponent(A), name, env)
+}
+
+function call_simul(name, env) {
+	call_active(new_array_iota(0, ROLES.length - 1), name, env)
+	fork()
+}
+
+function goto_simul(name, env) {
+	goto_active(new_array_iota(0, ROLES.length - 1), name, env)
+	fork()
+}
+
+function end_simul(result) {
+	if (is_multi_active() && L.F) {
+		G.L[R].A = -1
+		L = G.L
+		if (is_multi_active() && G.L.every(l => l.A === -1 && l.F)) {
+			G.L = L = { A: (A = null), P: G.L[0].P, L: G.L[0].L }
+			G.undo.length = 0
+		} else {
+			return
+		}
+	}
+	end(result)
+}
+
 function call_or_goto(pred, name, env) {
-	call_or_goto_active(A, pred, name, env)
+	if (pred)
+		call(name, env)
+	else
+		goto(name, env)
+}
+
+function call_or_goto_active(new_A, pred, name, env) {
+	if (pred)
+		call_active(new_A, name, env)
+	else
+		goto_active(new_A, name, env)
+}
+
+// NOTE: If called with an array new_A, we will fork G.L.
+function call_active(new_A, name, env) {
+	// If we are already multi-active, only modify the active player's state.
+	if (is_multi_active())
+		G.L[R] = L = { ...env, A: (A = R), P: name, I: 0, L: G.L[R] }
+	else
+		G.L = L = { ...env, A: (A = new_A), P: name, I: 0, L: G.L }
+	P[name]?._begin?.()
+}
+
+function goto_active(new_A, name, env) {
+	P[L.P]?._end?.()
+	if (is_multi_active())
+		G.L[R] = L = { ...env, A: (A = R), P: name, I: 0, L: G.L[R].L }
+	else
+		G.L = L = { ...env, A: (A = new_A), P: name, I: 0, L: G.L.L }
+	P[name]?._begin?.()
+}
+
+function end(result) {
+	P[L.P]?._end?.()
+	if (is_multi_active())
+		G.L[R] = L = G.L[R].L
+	else
+		G.L = L = L.L
+	if (result !== undefined)
+		L.$ = result
+	A = L.A
+	P[L.P]?._resume?.()
+}
+
+// TODO: Possible optimization by storing pre-fork stack only on one branch.
+// (could break L.L uplevel stuff in some cases)
+function fork() {
+	G.state = L.P
+	G.L.F = true
+	G.L = Array.from({ length: ROLES.length }, (_, ix) => {
+		var new_L = object_copy(G.L)
+		new_L.A = ix
+		P[L.P]?._fork?.(new_L, ix)
+		return new_L
+	})
+	G.undo = [[], []]
+	if (R !== null) {
+		L = G.L[R]
+		A = L.A
+	}
+}
+
+function resume() {
+	P[L.P]?._resume?.()
+}
+
+// NOTE: Mimics standard RTT goto within a multi-active state.
+// Used to break down more complex multi-active states into simpler steps.
+function goto_local_state(player, name) {
+	P[L.P].states?.[L.state]?.on_end?.()
+	G.L[player].state = L.state = name
+	P[L.P].states?.[name]?.on_begin?.()
+}
+
+function advance_local_state(player = A) {
+	const keys = Object.keys(P[L.P].states)
+	for (let i = keys.indexOf(L.state) + 1; i < keys.length; ++i) {
+		const state = keys[i]
+		if (P[L.P]?.states[state]?._eligible?.(player)) {
+			goto_local_state(player, state)
+			return
+		}
+	}
+}
+
+function _load() {
+	R = ROLES.indexOf(R)
+	if (is_multi_active()) {
+		L = G.L[R]
+		// The server empties G.undo when using admin rewind.
+		if (G.undo?.length === 0)
+			G.undo = [[], []]
+	} else {
+		L = G.L
+	}
+	A = L?.A ?? -1
+}
+
+function _save() {
+	if (is_multi_active())
+		G.active = G.L.filter(l => l.A > -1).map(l => ROLES[l.A])
+	else
+		G.active = ROLES[A] ?? "None"
+	// For rewind snaps
+	if (!is_multi_active())
+		G.state = L.P
 }
 
 exports.roles ??= ROLES
@@ -151,11 +324,11 @@ exports.setup = function (seed, scenario, options) {
 	return G
 }
 
-exports.static_view = function (state, role) {
+exports.static_view = function (state) {
 	var SV = null
 	if (typeof on_static_view === "function") {
 		G = state
-		R = role
+		R = null
 		V = null
 		_load()
 		SV = on_static_view()
@@ -172,57 +345,58 @@ exports.view = function (state, role) {
 		prompt: null,
 	}
 
-	if ((Array.isArray(G.active) && G.active.includes(R)) || G.active === R) {
-		_load()
+	_load()
+
+	try {
 		on_view()
 
-		V.actions = {}
+		if (A === R) {
+			V.actions = {}
 
-		try {
 			if (P[L.P])
 				P[L.P].prompt()
 			else
 				V.prompt = "TODO: " + L.P
-		} catch (x) {
-			V.prompt = x.toString()
-			console.error(x)
-		}
 
-		if (V.actions.undo === undefined) {
-			if (Array.isArray(G.L))
-				button("undo", G.undo?.[R]?.length > 0)
-			else
-				button("undo", G.undo?.length > 0)
-		}
-
-		_save()
-	} else {
-		_load()
-		on_view()
-		_save()
-
-		if (G.active === "None") {
-			V.prompt = L.message
+			if (V.actions.undo === undefined) {
+				if (is_multi_active())
+					button("undo", G.undo[R]?.length > 0)
+				else
+					button("undo", G.undo?.length > 0)
+			}
 		} else {
-			var inactive = L ? P[L.P]?.inactive : undefined
-			if (inactive) {
-				if (Array.isArray(G.active))
-					V.prompt = `Waiting for ${G.active.join(" and ")} to ${inactive}.`
-				else
-					V.prompt = `Waiting for ${G.active} to ${inactive}.`
+			if (!is_multi_active() && A < 0) {
+				V.prompt = L.message
 			} else {
-				if (Array.isArray(G.active))
-					V.prompt = `Waiting for ${G.active.join(" and ")}.`
-				else
-					V.prompt = `Waiting for ${G.active}.`
+				var inactive = P[L.P].inactive
+
+				if (typeof inactive === "function")
+					inactive = inactive()
+
+				if (inactive) {
+					if (Array.isArray(G.active))
+						V.prompt = `Waiting for ${G.active.join(" and ")} to ${inactive}.`
+					else
+						V.prompt = `Waiting for ${G.active} to ${inactive}.`
+				} else {
+					if (Array.isArray(G.active))
+						V.prompt = `Waiting for ${G.active.join(" and ")}.`
+					else
+						V.prompt = `Waiting for ${G.active}.`
+				}
 			}
 		}
+	} catch(x) {
+		console.error(x)
+		V.prompt = x.toString()
 	}
+
+	_save()
 
 	return V
 }
 
-exports.action = function (state, role, action, argument) {
+exports.action = function (state, role, verb, noun) {
 	G = state
 	R = role
 	V = null
@@ -232,13 +406,13 @@ exports.action = function (state, role, action, argument) {
 	_load()
 
 	var this_state = P[L.P]
-	if (this_state && typeof this_state[action] === "function") {
-		this_state[action](argument)
+	if (this_state && typeof this_state[verb] === "function") {
+		this_state[verb](noun)
 		_run()
-	} else if (action === "undo" && G.undo.length > 0) {
+	} else if (verb === "undo" && ((is_multi_active() && G.undo[R].length > 0) || (!is_multi_active() && G.undo.length > 0))) {
 		pop_undo()
 	} else {
-		throw new Error("Invalid action: " + action)
+		throw new Error("Invalid action: " + verb)
 	}
 
 	_save()
@@ -282,19 +456,6 @@ exports.assert = function (state) {
 		on_assert()
 		_save()
 	}
-}
-
-function _load() {
-	R = ROLES.indexOf(R)
-	L = Array.isArray(G.L) ? G.L[R] : G.L
-	A = L?.A ?? -1
-}
-
-function _save() {
-	if (Array.isArray(G.L))
-		G.active = G.L.filter(local => local.A > -1).map(local => ROLES[local.A])
-	else
-		G.active = ROLES[A] ?? "None"
 }
 
 function _run() {
@@ -437,46 +598,34 @@ function _parse(text) {
 			emit("log(" + line.slice(1).join(" ") + ")")
 			break
 
-		case "set_active":
+		case "active":
 			if (line.length !== 2)
 				throw new Error("invalid active - " + line.join(" "))
 			emit("A = L.A = " + line[1])
 			break
 
 		case "call_active":
+		case "goto_active":
 			if (line.length === 4)
-				emit("call_active(" + line[1] + ", " + quote(line[2]) + ", " + line[3] + ")")
+				emit(line[0] + "(" + line[1] + ", " + quote(line[2]) + ", " + line[3] + ")")
 			else if (line.length === 3)
-				emit("call_active(" + line[1] + ", " + quote(line[2]) + ")")
+				emit(line[0] + "(" + line[1] + ", " + quote(line[2]) + ")")
 			else
-				throw new Error("invalid call_active - " + line.join(" "))
+				throw new Error("invalid call_active/goto_active - " + line.join(" "))
 			break
 
 		case "call":
-			if (line.length === 3)
-				emit("call(" + quote(line[1]) + ", " + line[2] + ")")
-			else if (line.length === 2)
-				emit("call(" + quote(line[1]) + ")")
-			else
-				throw new Error("invalid call - " + line.join(" "))
-			break
-
-		case "goto_active":
-			if (line.length === 4)
-				emit("goto_active(" + line[1] + ", " + quote(line[2]) + ", " + line[3] + ")")
-			else if (line.length === 3)
-				emit("goto_active(" + line[1] + ", " + quote(line[2]) + ")")
-			else
-				throw new Error("invalid goto_active - " + line.join(" "))
-			break
-
+		case "call_opponent":
+		case "call_simul":
 		case "goto":
+		case "goto_opponent":
+		case "goto_simul":
 			if (line.length === 3)
-				emit("goto(" + quote(line[1]) + ", " + line[2] + ")")
+				emit(line[0] + "(" + quote(line[1]) + ", " + line[2] + ")")
 			else if (line.length === 2)
-				emit("goto(" + quote(line[1]) + ")")
+				emit(line[0] + "(" + quote(line[1]) + ")")
 			else
-				throw new Error("invalid goto - " + line.join(" "))
+				throw new Error("invalid call/goto - " + line.join(" "))
 			break
 
 		case "return":
@@ -515,24 +664,31 @@ function _parse(text) {
 			// for i in (start) to (end) { block }
 			if (line.length === 7 && line[2] === "in" && line[4] === "to") {
 				i = line[1]
+				if (i !== "A" && !i.startsWith("G.") && !i.startsWith("L."))
+					throw new Error("invalid for-loop variable: " + i)
 				start = line[3]
 				end = line[5]
 				body = line[6]
 				emit(`${i} = ${start}`)
 				ix_loop = prog.length
+				if (i === "A") emit("L.A = A")
 				block(body)
-				emit(`if (++(${i}) <= ${end}) L.I = ${ix_loop}`)
+				emit(`if ((${i}) < ${end}) { ++(${i}); L.I = ${ix_loop} }`)
 				return
 			}
 			// for i in (array) { block }
 			// NOTE: array is evaluated repeatedly so should be a constant!
 			else if (line.length === 5 && line[2] === "in") {
 				k = line[1]
-				i = k.replace(/^G\./, "L.G_") + "_"
+				if (k === "A") i = "L._A"
+				else if (k.startsWith("G.")) i = "L.__" + k.substring(2)
+				else if (k.startsWith("L.")) i = "L._" + k.substring(2)
+				else throw new Error("invalid for-loop variable: " + k)
 				array = line[3]
 				body = line[4]
 				emit(`${i} = 0`)
-				ix_loop = emit(`if (${i} < ${array}.length) { ${k} = ${array}[${i}++] } else { delete ${i} ; L.I = % }`)
+				ix_loop = emit(`if (${i} < ${array}.length) { ${k} = ${array}[${i}++] } else { delete ${i} ; L.I = @ }`)
+				if (k === "A") emit("L.A = A")
 				block(body)
 				emit_jump(ix_loop)
 				label(ix_loop)
@@ -545,7 +701,6 @@ function _parse(text) {
 			// if (exp) { block}
 			// if (exp) { block } else { block }
 			// TODO: if (exp) { block } elseif (exp) { block } else { block }
-			ix1, ix2
 			if (line.length === 3) {
 				ix1 = emit_jz(line[1])
 				block(line[2])
@@ -573,11 +728,11 @@ function _parse(text) {
 		return '"' + s + '"'
 	}
 
-	function emit_jz(exp, to = "%") {
+	function emit_jz(exp, to = "@") {
 		return emit("if (!(" + exp + ")) L.I = " + to)
 	}
 
-	function emit_jump(to = "%") {
+	function emit_jump(to = "@") {
 		return emit("L.I = " + to)
 	}
 
@@ -587,7 +742,7 @@ function _parse(text) {
 	}
 
 	function label(ix) {
-		prog[ix] = prog[ix].replace("%", prog.length)
+		prog[ix] = prog[ix].replace("@", prog.length)
 	}
 
 	function block(body) {
@@ -628,98 +783,8 @@ function script(text) {
 	}
 })()
 
-/* LIBRARY */
+/* LIBRARY - DO NOT EDIT */
 
-function clear_undo() {
-	if (Array.isArray(G.L)) {
-		if (G.undo?.[R])
-			G.undo[R].length = 0
-	} else {
-		if (G.undo)
-			G.undo.length = 0
-	}
-}
-
-function push_undo() {
-	if (Array.isArray(G.L)) {
-		if (G.undo?.[R])
-			G.undo[R].push(object_copy(L))
-	} else {
-		let copy, k, v
-		if (G.undo) {
-			copy = {}
-			for (k in G) {
-				v = G[k]
-				if (k === "undo")
-					continue
-				else if (k === "log")
-					v = v.length
-				else if (typeof v === "object" && v !== null)
-					v = object_copy(v)
-				copy[k] = v
-			}
-			G.undo.push(copy)
-		}
-	}
-}
-
-function pop_undo() {
-	if (Array.isArray(G.L)) {
-		if (G.undo?.[R]) {
-			G.L[R] = L = G.undo[R].pop()
-			P[L.P]?._undo?.()
-		}
-	} else {
-		if (G.undo) {
-			var save_log = G.log
-			var save_undo = G.undo
-			G = save_undo.pop()
-			save_log.length = G.log
-			G.log = save_log
-			G.undo = save_undo
-		}
-	}
-
-}
-
-function random(range) {
-	// An MLCG using integer arithmetic with doubles.
-	// https://www.ams.org/journals/mcom/1999-68-225/S0025-5718-99-00996-5/S0025-5718-99-00996-5.pdf
-	// m = 2**35 − 31
-	return (G.seed = G.seed * 200105 % 34359738337) % range
-}
-
-function random_bigint(range) {
-	// Largest MLCG that will fit its state in a double.
-	// Uses BigInt for arithmetic, so is an order of magnitude slower.
-	// https://www.ams.org/journals/mcom/1999-68-225/S0025-5718-99-00996-5/S0025-5718-99-00996-5.pdf
-	// m = 2**53 - 111
-	return (G.seed = Number(BigInt(G.seed) * 5667072534355537n % 9007199254740881n)) % range
-}
-
-function shuffle(list) {
-	// Fisher-Yates shuffle
-	var i, j, tmp
-	for (i = list.length - 1; i > 0; --i) {
-		j = random(i + 1)
-		tmp = list[j]
-		list[j] = list[i]
-		list[i] = tmp
-	}
-}
-
-function shuffle_bigint(list) {
-	// Fisher-Yates shuffle
-	var i, j, tmp
-	for (i = list.length - 1; i > 0; --i) {
-		j = random_bigint(i + 1)
-		tmp = list[j]
-		list[j] = list[i]
-		list[i] = tmp
-	}
-}
-
-// Fast deep copy for objects without cycles
 function object_copy(original) {
 	var copy, i, n, v
 	if (Array.isArray(original)) {
@@ -746,6 +811,7 @@ function object_copy(original) {
 	}
 }
 
+// NOTE: Re-added from old framework.
 // Fast deep object comparison for objects without cycles
 function object_diff(a, b) {
 	var i, key
@@ -775,7 +841,31 @@ function object_diff(a, b) {
 	return true
 }
 
-// Array remove and insert (faster than splice)
+function new_array_iota(first, last) {
+	var i, n = (last - first + 1), array = Array(n)
+	for (i = 0; i < n; ++i)
+		array[i] = first + i
+	return array
+}
+
+function new_array_fill(length, value) {
+	var i, array = Array(length)
+	if (typeof value === "function")
+		for (i = 0; i < length; ++i)
+			array[i] = value(i)
+	else
+		for (i = 0; i < length; ++i)
+			array[i] = value
+	return array
+}
+
+function array_count(array, pred) {
+	var i, n = 0
+	for (i of array)
+		if (pred(i))
+			++n
+	return n
+}
 
 function array_delete(array, index) {
 	var i, n = array.length
@@ -812,8 +902,6 @@ function array_insert_pair(array, index, key, value) {
 	array[index] = key
 	array[index+1] = value
 }
-
-// Set as plain sorted array
 
 function set_clear(set) {
 	set.length = 0
@@ -885,13 +973,27 @@ function set_toggle(set, item) {
 			a = m + 1
 		else {
 			array_delete(set, m)
-			return
+			return true
 		}
 	}
 	array_insert(set, a, item)
+	return false
 }
 
-// Map as plain sorted array of key/value pairs
+function set_difference(a, b) {
+	return a.filter(x => !set_has(b, x))
+}
+
+function set_intersect(a, b) {
+	return a.filter(x => set_has(b, x))
+}
+
+function set_union(a, b) {
+	var o = a.slice()
+	for (var x of b)
+		set_add(o, x)
+	return o
+}
 
 function map_clear(map) {
 	map.length = 0
@@ -913,7 +1015,7 @@ function map_has(map, key) {
 	return false
 }
 
-function map_get(map, key, missing) {
+function map_get(map, key, missing = null) {
 	var a = 0
 	var b = (map.length >> 1) - 1
 	while (a <= b) {
@@ -947,6 +1049,13 @@ function map_set(map, key, value) {
 	array_insert_pair(map, a<<1, key, value)
 }
 
+function map_increment(map, key, amount = 1) {
+	if (!map_has(map, key))
+		map_set(map, key, amount)
+	else
+		map_set(map, key, map_get(map, key) + amount)
+}
+
 function map_delete(map, key) {
 	var a = 0
 	var b = (map.length >> 1) - 1
@@ -964,19 +1073,66 @@ function map_delete(map, key) {
 	}
 }
 
-function map_get_set(map, key) {
-	var set = map_get(map, key, null)
-	if (set === null)
-		map_set(map, key, (set = []))
-	return set
-}
-
 function map_for_each(map, f) {
 	for (var i = 0; i < map.length; i += 2)
 		f(map[i], map[i+1])
 }
 
-// same as Object.groupBy
+function map_filter(map, pred) {
+	var i = 0
+	while (i < map.length) {
+		if (pred(map[i], map[i+1]))
+			i += 2
+		else
+			array_delete_pair(map, i)
+	}
+}
+
+function map_count(map, pred) {
+	var i, n = 0
+	for (i = 0; i < map.length; i += 2)
+		if (pred(map[i], map[i+1]))
+			++n
+	return n
+}
+
+function map_some(map, pred) {
+	for (var i = 0; i < map.length; i += 2)
+		if (pred(map[i], map[i+1]))
+			return true
+	return false
+}
+
+function map_keys(map) {
+	var keys = []
+	for (var i = 0; i < map.length; i += 2)
+		keys.push(map[i])
+	return keys
+}
+
+function map_fill(map, value) {
+	var i, n = map.length
+	if (typeof value === "function")
+		for (i = 0; i < n; i += 2)
+			map[i+1] = value(map[i], map[i+1])
+	else
+		for (i = 0; i < n; i += 2)
+			map[i+1] = value
+}
+
+function map_get_array(map, key) {
+	var array = map_get(map, key, null)
+	if (array === null)
+		map_set(map, key, (array = []))
+	return array
+}
+
+function map_incr(map, key, n=1) {
+	var x = map_get(map, key, 0) + n
+	map_set(map, key, x)
+	return x
+}
+
 function object_group_by(items, callback) {
 	var item, key
 	var groups = {}
@@ -1000,7 +1156,6 @@ function object_group_by(items, callback) {
 	return groups
 }
 
-// like Object.groupBy but for plain array maps
 function map_group_by(items, callback) {
 	var item, key, arr
 	var groups = []
@@ -1024,4 +1179,10 @@ function map_group_by(items, callback) {
 		}
 	}
 	return groups
+}
+
+// Convenient assertion function without having to separate tests.
+function assert(condition, err_msg) {
+	if (globalThis.RTT_FUZZER && !condition)
+		throw new Error(err_msg)
 }
