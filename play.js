@@ -376,8 +376,44 @@ function event_keyword(event, keyword, fallback) {
 }
 
 /* BATTLES */
-function has_battle(area) {
+function has_battle(area = V.battle) {
 	return map_has(V.battles, area)
+}
+
+function battle_entry(area = V.battle) {
+	return map_get(V.battles, area, null)
+}
+
+function attacker_data(area = V.battle) {
+	return battle_entry(V.battles, area)?.attacker ?? null
+}
+
+function defender_data(area = V.battle) {
+	return battle_entry(V.battles, area)?.defender ?? null
+}
+
+function attacker(area = V.battle) {
+	return attacker_data(area)?.player ?? -1
+}
+
+function defender(area = V.battle) {
+	return defender_data(area)?.player ?? -1
+}
+
+function is_attacker(player = A, area = V.battle) {
+	return player > -1 && attacker(area) === player
+}
+
+function is_defender(player = A, area = V.battle) {
+	return player > -1 && defender(area) === player
+}
+
+function player_battle_data(player = A, area = V.battle) {
+	return is_attacker(player, area) ? attacker_data(area) : defender_data(area)
+}
+
+function player_forces(player = A, area = V.battle) {
+	return player_battle_data(player, area)?.forces ?? null
 }
 
 // === LEADER BITPACKING ===
@@ -592,6 +628,10 @@ function define_sp_type_list(player, type) {
 		define_sp_of_type(type, i, sp_nationality(player, type))
 }
 
+function find_connection(from, to) {
+	return data.connections.findIndex(conn => (set_has(conn, from) && set_has(conn, to)))
+}
+
 // === RENDERING STATE ===
 const FIRST_RUSSIAN_INFANTRY = 0
 const LAST_RUSSIAN_INFANTRY = 79
@@ -646,11 +686,11 @@ function translate_y(rect, amount) {
 }
 
 function move_offset_x(area) {
-	return translate_x(layout[area_name(area)], 15)
+	return layout[area_name(area)][0] + 15
 }
 
 function move_offset_y(area) {
-	return translate_y(layout[area_name(area)], -15)
+	return layout[area_name(area)][1] - 15
 }
 
 function on_init() {
@@ -844,7 +884,6 @@ function pool_leaders(player) {
 
 function update_leaders() {
 	const leaders = V.seniority.flat(1).reverse()
-	console.log(leaders.map(entry => area_name(leader_location(entry))))
 
 	for (let leader of leaders) {
 		const area = leader_location(leader)
@@ -857,7 +896,8 @@ function update_leaders() {
 		} else if (area === POOL) {
 			populate(pool_leaders(side), 0, "leader", leader)
 		} else {
-			if (leader_moving(leader)) {
+			if (leader_moving(leader) && V.move?.path?.length === 1) {
+				update_position("move", 0, move_offset_x(area), move_offset_y(area))
 				populate("move", 0, "leader", leader)
 				continue
 			}
@@ -885,12 +925,52 @@ function update_sp_type(id, type) {
 	sp.my_type = type
 }
 
-function populate_sp(player, id, parent_action, parent_id) {
+function populate_sp(entry, id, parent_action, parent_id) {
 	populate(parent_action, parent_id, "sp", id)
 
 	// Reset flag each render
 	lookup_sp(id).my_strength = FULL_STRENGTH
-	lookup_sp(id).am_moving = 0
+	lookup_sp(id).am_moving = sp_moving(entry)
+}
+
+function populate_half_strength(player, parent_id, half_strength = true, count = 1) {
+	let sp = lookup_sp(parent_id)
+
+	if (player === FRANCE && (is_event_active(C_HARD_MARCHING_1) || is_event_active(C_HARD_MARCHING_2)))
+		--count
+
+	if (
+		player === FRANCE
+		&& map_has(V.battles, sp.my_area)
+		// && (
+		//	(is_battle_event_active(sp.my_area, C_SKILLFULL_MANEUVERS) && get_event_keyword(C_SKILLFULL_MANEUVERS, "cancels") !== "river")
+		//	|| is_battle_event_active(sp.my_area, C_EBLES_PONTONEERS)
+		// )
+	) {
+		--count
+	}
+
+	if (count > 0)
+		populate_generic("sp", parent_id, `half_strength_${abbreviation(player)}`, count)
+
+	if (half_strength)
+		sp.my_strength = HALF_STRENGTH
+}
+
+function all_leaders(player) {
+	return player === RUSSIA ? ALL_RUSSIAN_LEADERS : ALL_FRENCH_LEADERS
+}
+
+function is_leader_moving(leader) {
+	return !!decode_leader_moving(V.leaders[leader])
+}
+
+function any_leader_moving(player) {
+	return all_leaders(player).some(is_leader_moving)
+}
+
+function has_leader_on_connection(player, from, area) {
+	return all_leaders(player).some(leader => leader_location(leader) === area && leader_from(leader) === from)
 }
 
 function update_sps() {
@@ -908,25 +988,23 @@ function update_sps() {
 
 			update_sp_type(id, type)
 
-			if (moving) {
+			if (moving && V.move?.path?.length === 1) {
 				update_position("move", 0, move_offset_x(area), move_offset_y(area))
 
 				if (R === player || !any_leader_moving(player, area))
-					populate_sp(player, id, "move", 0)
-
-				lookup_sp(id).am_moving = 1
+					populate_sp(entry, id, "move", 0)
 			} else if (!has_battle(area) || from === area) {
 				if (area === FRENCH_CASUALTIES) {
-					populate_sp(player, id, "fr_casualties", 0)
+					populate_sp(entry, id, "fr_casualties", 0)
 				} else {
 					if (R === player || !has_friendly_leader(player, area))
-						populate_sp(player, id, "area_stack", area)
+						populate_sp(entry, id, "area_stack", area)
 				}
 			} else {
 				if (R === player || !has_leader_on_connection(player, from, area))
-					populate_sp(player, id, "connection_stack", 0)
+					populate_sp(entry, id, "connection_stack", find_connection(from, area))
 
-				if (is_battle_attacker(player, area) && is_river_crossing(from, area))
+				if (is_attacker(player, area) && is_river_crossing(from, area))
 					river_crossing = true
 			}
 
