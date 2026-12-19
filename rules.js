@@ -367,6 +367,7 @@ for (let sp_type = FRESH_INFANTRY; sp_type <= EXHAUSTED_AUSTRIAN_INFANTRY; ++sp_
 const FRESH_SP_TYPES = ALL_SP_TYPES.filter(is_fresh_sp_type)
 const EXHAUSTED_SP_TYPES = ALL_SP_TYPES.filter(is_exhausted_sp_type)
 const ALLIED_SP_TYPES = ALL_SP_TYPES.filter(type => type >= FRESH_PRUSSIAN_INFANTRY)
+const EXHAUSTED_INFANTRY_SP_TYPES = EXHAUSTED_SP_TYPES.filter(is_infantry)
 
 const NUM_SP_TYPES = 12
 
@@ -462,6 +463,13 @@ function for_each_area(f) {
 function for_each_leader(player, f) {
 	for (let leader = first_leader(player); leader <= last_leader(player); ++leader)
 		f(leader)
+}
+
+function for_each_order(player, f, area) {
+	for (let order = first_order(player); order <= last_order(player); ++order) {
+		if (area === undefined || order_location(order) === area)
+			f(order)
+	}
 }
 
 /* CARDS */
@@ -801,6 +809,20 @@ function eliminate_leader(leader) {
 	decrease_vp(leader_faction(leader), leader_vp(leader))
 }
 
+function could_relocate(leader, supply, area) {
+	const player = leader_faction(leader)
+	if (
+		!leader_on_map(leader)
+		|| leader_location(leader) === area
+		|| (leader === L_ALEXANDER && !has_friendly_leader(player, area))
+		|| array_count(all_leaders(player), leader => leader_on_map(leader)) === 1
+	) {
+		return false
+	}
+
+	return has_friendly_sp(player, area) && (!supply || is_area_in_supply(player, area))
+}
+
 /* ORDERS */
 function order_owner(order) {
 	return data.orders[order].owner
@@ -967,6 +989,10 @@ function has_any_sp(area) {
 	return map_has(G.sps, area)
 }
 
+function has_sp_moved(entry) {
+	return sp_strength(entry) !== FULL_STRENGTH || sp_from(entry) !== default_from(sp_area(entry))
+}
+
 function sps_at_area(area, fallback = null) {
 	if (!has_any_sp(area))
 		return fallback
@@ -1003,6 +1029,14 @@ function has_any_sp_moved(player, area) {
 
 function has_any_sp_not_moved(player, area) {
 	return friendly_sps_at_area(player, area)?.every(entry => sp_strength(entry) === FULL_STRENGTH && sp_from(entry) === default_from(area)) ?? false
+}
+
+function has_french_sp(area) {
+	for (let type = FRESH_INFANTRY; type <= EXHAUSTED_GUARD; ++type) {
+		if (has_sp_of_type(FRANCE, type, area))
+			return true
+	}
+	return false
 }
 
 function is_fresh_sp_type(type) {
@@ -1740,6 +1774,18 @@ function area_actions(callback) {
 				any = true
 		}
 	})
+	return any
+}
+
+function order_actions(callback, area) {
+	var any = false
+	for_each_order(A, (order) => {
+		if (!callback || callback(order)) {
+			action_order(order)
+			if (!any)
+				any = true
+		}
+	}, area)
 	return any
 }
 
@@ -2520,6 +2566,57 @@ class PlayEvents {
 	}
 }
 
+// Standard template for a player to designate an area.
+// Provides options to either uplevel the selection or save it to G.persistent_events.
+class DesignateArea {
+	constructor(text, inactive, area_callback, should_not_log, should_return_area) {
+		this.text = text
+		this.inactive = inactive ?? ""
+		this.callback = area_callback
+		this.no_log = should_not_log
+		this.return = should_return_area
+	}
+	_begin() {
+		// if (!this.no_log)
+		//	log_card()
+		L.area = -1
+	}
+	prompt() {
+		const areas = this.callback(A)
+		if (areas.length > 0) {
+			if (L.area === -1) {
+				prompt_card(`Designate an area. (${area_list_or(areas)})`)
+				areas.forEach(action_area)
+			} else {
+				prompt_card(this.text.replace("S$", format_area(L.area)))
+				button_confirm()
+			}
+		} else {
+			prompt_card(`No eligible areas to designate.`)
+			button_pass()
+		}
+	}
+	area(area) {
+		push_undo()
+		L.area = area
+	}
+	confirm() {
+		push_undo()
+		// log(this.text.replace("S$", format_area(L.area)))
+		if (this.return)
+			L.L.$ = L.area
+		else
+			add_persistent_event(active_event(), { area: L.area })
+		end()
+	}
+	pass() {
+		push_undo()
+		// if (!this.no_log)
+		// 	log(`No eligible areas.`)
+		end()
+	}
+}
+
 // === MAIN ===
 P.main = script(`
 	call_simul setup_hand
@@ -3250,11 +3347,18 @@ P.execute_orders = script(`
 				}
 			}
 		}
-		eval { finish("WIP", "test") }
-		goto end_order_phase_events
+		call end_order_phase_events
+		if (L.type === MARCH) {
+			eval { finish("WIP", "fuzz test") }
+		} else {
+			goto cleanup_orders_phase
+		}
 	} else {
-		eval { finish("WIP", "test") }
-		// goto log_no_orders_placed
+		if (L.type === MARCH) {
+			eval { finish("WIP", "fuzz test") }
+		} else {
+			goto log_no_orders_placed
+		}
 	}
 `)
 
@@ -3275,6 +3379,14 @@ P.order_events = function() {
 
 P.begin_order_phase_events = function() { goto("order_events", { prefix: "begin" }) }
 P.end_order_phase_events = function() { goto("order_events", { prefix: "end" }) }
+
+P.cleanup_orders_phase = function() {
+	const state = `${order_state_name()}_cleanup`
+	if (state in P)
+		goto(state)
+	else
+		end()
+}
 
 // === CHANGE ORDERS ===
 const LEADER_ABILITY_TYPES = Object.freeze({
@@ -3651,7 +3763,7 @@ function filter_executable_orders(type) {
 		case MARCH:
 			return has_any_sp_not_moved(player, area)
 		case CAVALRY_PATROLS:
-			return has_cavalry(player, area) || has_cossack(player, area)
+			return (has_cavalry(player, area) || has_cossack(player, area)) && valid_cavalry_patrols_targets(player, area).length > 0
 		case EVADE:
 			return has_battle(area)
 			&& (!is_event_active(C_UNSUCCESSFUL_DISENGAGEMENT) || !set_has(event_keyword(C_UNSUCCESSFUL_DISENGAGEMENT, "cancelled_orders"), order))
@@ -3875,7 +3987,9 @@ function can_alexander_be_babysitted() {
 function check_platov_restriction(area) {
 	if (A !== RUSSIA || !is_leader_moving(L_PLATOV) || num_leaders_selected_to_move() > 1)
 		return
-	let arr = friendly_sps_at_area(A, area)?.filter(entry => sp_moving(entry) && (!is_cavalry(sp_type(entry)) || !is_cossack(sp_type(entry))))
+	let arr = friendly_sps_at_area(A, area)?.filter(entry => {
+		return sp_moving(entry) && (!is_cavalry(sp_type(entry)) && !is_cossack(sp_type(entry)))
+	})
 	arr.forEach(deactivate_sp)
 }
 
@@ -3883,7 +3997,11 @@ function can_move_with_selection(action, max = maximum_sps_selectable()) {
 	switch (action) {
 	case NORMAL_MOVE:
 		return L.count > 0 && L.count <= max && can_alexander_be_babysitted()
-		&& (!is_event_active(C_BAGRATIONS_RETREAT) || !!is_leader_moving(L_BAGRATION))
+		&& (
+			!is_event_active(C_BAGRATIONS_RETREAT)
+			|| L.area !== leader_location(L_BAGRATION)
+			|| !!is_leader_moving(L_BAGRATION)
+		)
 	case EVADE_MOVE:
 		return L.count > 0 && L.count <= max && can_alexander_be_babysitted()
 	case RETREAT_MOVE:
@@ -3975,8 +4093,10 @@ P.select_force = {
 
 // === FORCED MARCH & MARCH ORDERS ===
 P.forced_march_order = function() {
-	// TODO: may play Bagration's Retreat.
-	goto("forced_march", { area: L.area })
+	if (A === RUSSIA && hand_has(RUSSIA, C_BAGRATIONS_RETREAT) && can_play_event(C_BAGRATIONS_RETREAT))
+		goto("may_play_bagrations_retreat", { area: L.area })
+	else
+		goto("forced_march", { area: L.area })
 }
 
 P.forced_march = script(`
@@ -3989,16 +4109,31 @@ P.forced_march = script(`
 	goto clear_movement
 `)
 
+P.forced_march_cleanup = function() {
+	if (is_event_active(C_EVASIVE_MANEUVERS))
+		delete_persistent_event(C_EVASIVE_MANEUVERS)
+	if (G.move)
+		delete G.move
+	end()
+}
+
+const MARCH_ORDER_EVENTS = array_sort([ C_FAST_MARCHING_1, C_FAST_MARCHING_2, C_PONIATOWSKIS_V_CORPS ])
+
 P.march_order = script(`
-	if (could_play_fast_marching()) {
-		call may_play_fast_marching { area: L.area }
+	if (A === FRANCE && (hand_has(FRANCE, C_FAST_MARCHING_1) || hand_has(FRANCE, C_FAST_MARCHING_2))) {
+		call may_play_fast_marching
 	}
 	call select_force { area: L.area }
-	if (could_play_poniatowskis_v_corps()) {
-		call may_play_poniatowskis_v_corps { area: L.area }
+	if (A === FRANCE && hand_has(FRANCE, C_PONIATOWSKIS_V_CORPS)) {
+		call may_play_poniatowskis_v_corps
 	}
-	call movement
-	goto clear_movement
+	call movement { area: L.area }
+	call clear_movement
+	for L.event in MARCH_ORDER_EVENTS {
+		if (is_event_active(L.event)) {
+			eval { delete_persistent_event(L.event) }
+		}
+	}
 `)
 
 /* MOVEMENT */
@@ -4032,6 +4167,19 @@ function last_moved_area() {
 // Move distance
 function order_movement_allowance(type) {
 	return type === FORCED_MARCH ? 3 : 2
+}
+
+function movable_distance(player, area) {
+	let limit = current_order_type() === FORCED_MARCH ? 2 : 1
+	let has_horsey = friendly_sps_at_area(player, area)?.some(entry => {
+		return !has_sp_moved(entry)
+		&& (sp_type(entry) === FRESH_CAVALRY || sp_type(entry) === FRESH_COSSACK)
+	})
+	return has_horsey ? limit + 1 : limit
+}
+
+function is_move_possible(player, a, b) {
+	return path_distance(a, b, NONE, false, player) <= movable_distance(player, a)
 }
 
 function maximum_move_allowance(player, area) {
@@ -4404,14 +4552,19 @@ P.post_move_exhaustion = {
 
 }
 
-/*
 // === CAVALRY PATROLS ===
-function valid_cavalry_patrols_targets(player) {
-	let areas = [ L.area ]
-	for (let adj of get_all_adjacent(L.area)) {
-		if (has_enemy_sp(player, adj) || has_enemy_order(player, adj))
+function is_valid_cavalry_patrols_target(player, area) {
+	return has_enemy_sp(player, area) || has_enemy_order(player, area)
+}
+
+function valid_cavalry_patrols_targets(player, area = L.origin) {
+	let areas = []
+	if (is_valid_cavalry_patrols_target(player, area))
+		set_add(areas, area)
+	get_all_adjacent(area)?.forEach(adj => {
+		if (is_valid_cavalry_patrols_target(player, adj))
 			set_add(areas, adj)
-	}
+	})
 	return areas
 }
 
@@ -4426,7 +4579,9 @@ function build_cavalry_patrols_view(player, area) {
 	return cavalry_patrols
 }
 
-P.begin_cavalry_patrols_events = new PlayEvents([ C_FLYING_COLUMNS ], "before executing Cavalry Patrols orders", false)
+P.begin_cavalry_patrols_events = function() {
+	goto_active(RUSSIA, "may_play_flying_columns")
+}
 
 P.cavalry_patrols_order = script(`
 	if (A === RUSSIA && hand_has(A, C_CONFUSED_RETREAT)) {
@@ -4436,14 +4591,16 @@ P.cavalry_patrols_order = script(`
 `)
 
 P.cavalry_patrols = script(`
-	call cavalry_patrols_designate { area: L.area }
-	goto cavalry_patrols_reveal { area: L.area }
+	call cavalry_patrols_designate { origin: L.area }
+	goto cavalry_patrols_reveal { area: L.$ }
 `)
 
 P.cavalry_patrols_designate = new DesignateArea(
 	"Reveal all SPs, leaders, and orders at S$",
 	`designate cavalry patrols target`,
 	valid_cavalry_patrols_targets,
+	false,
+	true
 )
 
 P.cavalry_patrols_reveal = {
@@ -4462,8 +4619,10 @@ P.cavalry_patrols_reveal = {
 	}
 }
 
-P.end_cavalry_patrols_events = new PlayEvents([ C_GOOD_LEADERSHIP ], "after executing Cavalry Patrols orders", false)
-*/
+P.end_cavalry_patrols_events = function() {
+	goto_active(FRANCE, "may_play_good_leadership")
+}
+
 // === BATTLES ===
 function new_battle() {
 	return {
@@ -5208,6 +5367,24 @@ P.eliminate_leader = {
 	}
 }
 
+// Relocate a leader to an area.
+P.relocate_leader = {
+	// L.leader, L.supply?
+	prompt() {
+		if (L.leader === L_ALEXANDER)
+			prompt_card(`Relocate ${format_leader(L_ALEXANDER)} to any area containing another Russian leader.`)
+		else
+			prompt_card(`Relocate ${format_leader(L.leader)} to any${L.supply ? " in-supply" : ""} area with friendly SPs.`)
+		area_actions(area => could_relocate(L.leader, L.supply, area))
+	},
+	area(area) {
+		push_undo()
+		move_leader(L.leader, area)
+		logii(format_area(area))
+		end()
+	}
+}
+
 /* COMMON EVENT STATE TEMPLATES */
 class ConfirmEvent {
 	constructor(sequence, is_persistent, inactive, should_not_log) {
@@ -5228,7 +5405,7 @@ class ConfirmEvent {
 
 		if (L.area)
 			msg = msg.replace("S$", format_area(L.area))
-		if (L.type)
+		if (L.type !== undefined)
 			msg = msg.replace("O$", format_order_type(L.type))
 
 		return msg
@@ -5251,55 +5428,6 @@ class ConfirmEvent {
 				add_persistent_event()
 			end()
 		}
-	}
-}
-
-class DesignateArea {
-	constructor(text, inactive, area_callback, should_not_log, should_return_area) {
-		this.text = text
-		this.inactive = inactive ?? ""
-		this.callback = area_callback
-		this.no_log = should_not_log
-		this.return = should_return_area
-	}
-	_begin() {
-		// if (!this.no_log)
-		//	log_card()
-		L.area = -1
-	}
-	prompt() {
-		const areas = this.callback(A)
-		if (areas.length > 0) {
-			if (L.area === -1) {
-				prompt_card(`Designate an area. (${area_list_or(areas)})`)
-				areas.forEach(action_area)
-			} else {
-				prompt_card(this.text.replace("S$", format_area(L.area)))
-				button_confirm()
-			}
-		} else {
-			prompt_card(`No eligible areas to designate.`)
-			button_pass()
-		}
-	}
-	area(area) {
-		push_undo()
-		L.area = area
-	}
-	confirm() {
-		push_undo()
-		// log(this.text.replace("S$", format_area(L.area)))
-		if (this.return)
-			L.L.$ = L.area
-		else
-			add_persistent_event(active_event(), { area: L.area })
-		end()
-	}
-	pass() {
-		push_undo()
-		// if (!this.no_log)
-		// 	log(`No eligible areas.`)
-		end()
 	}
 }
 
@@ -5335,12 +5463,12 @@ class PlaceLeader {
 }
 
 class MayPlayEvent {
-	constructor(card, suffix, inactive, goto_if_not_played) {
+	constructor(card, suffix, inactive, should_return) {
 		this.event = card
 		this.inactive = inactive ?? ""
 		this.suffix = suffix ?? ""
-		if (goto_if_not_played)
-			this.goto_if_not_played = goto_if_not_played
+		if (should_return)
+			this.return = should_return
 	}
 	_begin() {
 		// L.info (env object to pass down to the event state)
@@ -5378,7 +5506,7 @@ class MayPlayEvent {
 	}
 	card(card) {
 		push_undo()
-		if (L.info) {
+		if (L.info !== undefined) {
 			goto("event", { card, info: L.info })
 		} else {
 			goto("event",  { card })
@@ -5386,15 +5514,49 @@ class MayPlayEvent {
 	}
 	pass() {
 		push_undo()
-		if (this.goto_if_not_played) {
-			if (L.info) {
-				goto(this.goto_if_not_played, L.info)
-			} else {
-				goto(this.goto_if_not_played)
-			}
+		if (this.return)
+			L.L.$ = true
+		end()
+	}
+}
+
+// Place orders of a specific type.
+class PlaceOrdersOfType {
+	constructor(type, amount, callback) {
+		this.type = type
+		this.inactive = `place ${order_type_name(type)} orders`
+		this.amount = amount
+		this.callback = callback
+	}
+	_begin() {
+		log(`Placed ${order_type_name(this.type)} orders`)
+		L.amount = Math.min(this.amount, array_count(orders_at_area(A, POOL), o => order_type(o) === this.type))
+	}
+	prompt() {
+		if (L.amount === 0) {
+			prompt_card(`No ${order_type_name(this.type)} order in pool to place.`)
+			button_confirm()
 		} else {
-			end()
+			prompt_card(`Select areas to place ${order_type_name(this.type)} orders: ${L.amount} remaining.`)
+			area_actions(area => on_map(area) && this.callback(area))
+			button_pass()
 		}
+	}
+	area(area) {
+		push_undo()
+		place_order_of_type(A, this.type, area)
+		logi(format_area(area))
+		if (--L.amount === 0)
+			end()
+	}
+	pass() {
+		push_undo()
+		end()
+	}
+	confirm() {
+		push_undo()
+		logi(`Nowhere`)
+		end()
 	}
 }
 
@@ -5405,6 +5567,19 @@ P.well_disciplined_retreat = new ConfirmEvent(
 	true,
 	"retreat in good order"
 )
+
+// RU #2: Confused Retreat
+P.may_play_confused_retreat = new MayPlayEvent(
+	C_CONFUSED_RETREAT,
+	"to place Evade orders",
+)
+
+P.confused_retreat = script(`
+	call shift_initiative { in_favor_of: FRANCE, amount: 1 }
+	goto confused_retreat_place
+`)
+
+P.confused_retreat_place = new PlaceOrdersOfType(EVADE, 2, area => has_friendly_sp(RUSSIA, area))
 
 // RU #3: Opolchenie
 const OPOLCHENIE_AREAS = array_sort([ S_MOSCOW, S_KALUGA, S_SMOLENSK, S_PSKOV, S_KIEV ])
@@ -5448,6 +5623,95 @@ P.evasive_maneuvers_confirm = new ConfirmEvent(
 	true,
 	"conduct a quick retreat"
 )
+
+// RU #6: Bagration's Retreat
+function bagrations_retreat_areas(destination) {
+	const area = leader_location(L_BAGRATION)
+	let areas = [ area ]
+	get_all_adjacent(area)?.forEach(adj => {
+		if (
+			has_friendly_sp(RUSSIA, adj)
+			&& has_any_sp_not_moved(RUSSIA, adj)
+			&& is_move_possible(RUSSIA, adj, destination)
+		) {
+			set_add(areas, adj)
+		}
+	})
+	return areas
+}
+
+function valid_bagrations_retreat_destinations(_) {
+	if (!leader_on_map(L_BAGRATION))
+		return null
+
+	let area = leader_location(L_BAGRATION)
+	let distance = (has_sp_of_type(RUSSIA, FRESH_CAVALRY, area) || has_sp_of_type(RUSSIA, FRESH_COSSACK, area)) ? 3 : 2
+
+	return areas_in_radius(RUSSIA, area, distance, dest => {
+		return is_russian_controlled(dest)
+		&& (is_key_city(dest) || has_friendly_depot(RUSSIA, dest))
+	})
+}
+
+C.bagrations_retreat = function() {
+	return leader_location(L_BAGRATION) === L.area
+	&& valid_bagrations_retreat_destinations(L.area)?.length > 0
+}
+
+P.may_play_bagrations_retreat = script(`
+	call prompt_may_play_bagrations_retreat { info: L.area }
+	if (!L.$) {
+		goto forced_march { area: L.area }
+	}
+`)
+
+P.prompt_may_play_bagrations_retreat = new MayPlayEvent(
+	C_BAGRATIONS_RETREAT,
+	"to allow SPs in adjacent areas to use this Forced March order",
+	`choose to play ${format_card(C_BAGRATIONS_RETREAT)}`,
+	true
+)
+
+P.bagrations_retreat = script(`
+	set L.area L.info
+	eval { delete L.info }
+	call bagrations_retreat_designate { area: L.area }
+	eval { add_persistent_event(C_BAGRATIONS_RETREAT, { destination: L.$ }) }
+	goto resolve_event { card: C_BAGRATIONS_RETREAT }
+`)
+
+P.bagrations_retreat_designate = new DesignateArea(
+	"Russian forces in adjacent areas use this order if they move to S$.",
+	"decide on retreat plans",
+	valid_bagrations_retreat_destinations,
+	false,
+	true
+)
+
+P.bagrations_retreat_resolve = {
+	_begin() {
+		L.destination = event_keyword(C_BAGRATIONS_RETREAT, "destination")
+		L.areas = bagrations_retreat_areas(L.destination)
+	},
+	inactive: "retreat towards the cities",
+	prompt() {
+		prompt(`Select next area to move. (${area_list_or(L.areas)})`)
+		L.areas.forEach(action_area)
+		button_done()
+	},
+	area(area) {
+		push_undo()
+		set_delete(L.areas, area)
+		call_or_goto(L.areas.length > 0, "forced_march", { area })
+	},
+	done() {
+		push_undo()
+		end()
+	},
+	_end() {
+		delete_persistent_event(C_BAGRATIONS_RETREAT)
+	}
+}
 
 // RU #10: Scorched Earth
 P.scorched_earth = script(`
@@ -5730,7 +5994,20 @@ P.the_czar_leaves_the_army = script(`
 	goto draw_card_to_hand
 `)
 
-// RU #20: City Ablaze!
+// RU #20: Flying Columns
+P.may_play_flying_columns = new MayPlayEvent(
+	C_FLYING_COLUMNS,
+	"to place Cossack Raid orders",
+)
+
+P.flying_columns = script(`
+	call shift_initiative { in_favor_of: RUSSIA, amount: 1 }
+	goto flying_columns_place
+`)
+
+P.flying_columns_place = new PlaceOrdersOfType(COSSACK_RAID, 2, area => has_cossack(RUSSIA, area))
+
+// RU #22: City Ablaze!
 P.city_ablaze_warn = new ConfirmEvent(
 	[ `Russia may play ${format_card(C_CITY_ABLAZE)} Confirm move?` ],
 	false,
@@ -5769,54 +6046,40 @@ P.set_devastation = {
 }
 
 // RU #24: New Posting
-function could_relocate(leader, to) {
-	const player = leader_faction(leader)
-	if (leader === L_ALEXANDER && !has_friendly_leader(player, to))
-		return false
-	return has_friendly_sp(player, to) && is_area_in_supply(player, to) && leader_location(leader) !== to
-}
-
 P.new_posting = {
 	_begin() {
-		L.leaders_not_relocated = all_leaders(RUSSIA).filter(leader_on_map)
-		if (L.leaders_not_relocated.length === 0) {
+		L.leaders = all_leaders(RUSSIA).filter(leader_on_map)
+		if (L.leaders.length > 0) {
+			L.leader = -1
+			log("Relocated")
+		} else {
 			end()
-			return
 		}
-		L.selected_leader = -1
-		log("Relocated")
 	},
 	inactive: "relocate generals",
 	prompt() {
-		if (L.selected_leader === -1) {
-			prompt_card(`Select next leader to relocate. (${array_join_or(L.leaders_not_relocated.map(format_leader))})`)
-			L.leaders_not_relocated.forEach(action_leader)
-		} else if (leader_location(L.selected_leader) === leader_location(L_ALEXANDER) && leaders_at_area(RUSSIA, leader_location(L_ALEXANDER)).length <= 2) {
-			prompt(`May not voluntarily leave ${format_leader(L_ALEXANDER)} alone at ${format_area(leader_location(L.selected_leader))}.`)
+		if (L.leader === -1) {
+			prompt_card(`Select next leader to relocate. (${array_join_or(L.leaders.map(format_leader))})`)
+			L.leaders.forEach(action_leader)
 		} else {
-			if (L.selected_leader === L_ALEXANDER)
-				prompt_card(`Relocate ${format_leader(L_ALEXANDER)} to any area containing another Russian leader.`)
-			else
-				prompt_card(`Relocate ${format_leader(L.selected_leader)} to any in-supply area with friendly SPs.`)
-			area_actions(area => could_relocate(L.selected_leader, area))
+			prompt_card(`May not voluntarily leave ${format_leader(L_ALEXANDER)} alone at ${format_area(leader_location(L.leader))}.`)
 		}
 		button_done()
 	},
 	leader(leader) {
 		push_undo()
-		L.selected_leader = leader
+		L.leader = leader
 		logi(format_leader(leader))
-	},
-	area(area) {
-		push_undo()
-		move_leader(L.selected_leader, area)
-		logii(format_area(area))
-		if (L.leaders_not_relocated.length === 1) {
-			end()
-			return
+		if (
+			leader_location(leader) !== leader_location(L_ALEXANDER)
+			|| leaders_at_area(RUSSIA, leader_location(L_ALEXANDER)).length > 2
+		) {
+			call_or_goto(L.leaders.length > 1, "relocate_leader", { leader, supply: 1 })
 		}
-		set_delete(L.leaders_not_relocated, L.selected_leader)
-		L.selected_leader = -1
+	},
+	_resume() {
+		set_delete(L.leaders, L.leader)
+		L.leader = -1
 	},
 	done() {
 		push_undo()
@@ -6064,6 +6327,21 @@ P.infighting_and_intrigue = new DesignateArea(
 	true
 )
 
+// FR #9, FR #10: Fast Marching
+P.may_play_fast_marching = new MayPlayEvent(
+	[ C_FAST_MARCHING_1, C_FAST_MARCHING_2 ],
+	"to increase this move's allowance to 2 areas",
+)
+
+P.fast_marching = new ConfirmEvent(
+	[
+		"The force using this March order has move 2",
+		"1 fresh SP in the moving force is exhausted"
+	],
+	true,
+	"demonstrate impressive marching speed"
+)
+
 // FR #15: Peace Offer
 const PEACE_OFFER_AREAS = array_sort([ S_KIEV, S_TVER, S_RIGA, S_OSTROV, S_BEZHANITZY ])
 
@@ -6142,7 +6420,7 @@ P.poor_communications_resolve = script(`
 `)
 
 P.poor_communications_designate = new DesignateArea(
-	"Designated a random French order from A$.",
+	"Designated a random French order from S$.",
 	"designate a placed French order to remove",
 	areas_with_enemy_orders,
 	false,
@@ -6162,6 +6440,135 @@ P.poor_communications_remove = function() {
 P.jerome_goes_home = function() {
 	goto("leader_goes_home", { leader: L_JEROME })
 }
+
+// FR #25: Good Leadership
+// NOTE: This event refers to FR-occupied areas: this excludes allied Prussian and Austrian SPs.
+function can_change_order_with_good_leadership(order) {
+	return order_on_map(order) && has_french_sp(order_location(order)) && order_type(order) !== DUMMY_ORDER
+}
+
+function can_change_any_order_with_good_leadership() {
+	for (let order = first_order(FRANCE); order <= last_order(FRANCE); ++order) {
+		if (can_change_order_with_good_leadership(order))
+			return true
+	}
+	return false
+}
+
+C.good_leadership = function() { return map_keys(G.sps).some(area => on_map(area) && has_french_sp(area)) }
+
+P.may_play_good_leadership = new MayPlayEvent(
+	C_GOOD_LEADERSHIP,
+	"to change an order and/or relocate a leader"
+)
+
+P.good_leadership = script(`
+	call good_leadership_choose
+	if (L.$ === "place") {
+		call good_leadership_place_choose
+	} else {
+		call good_leadership_change
+	}
+	goto good_leadership_relocate
+`)
+
+P.good_leadership_choose = {
+	prompt() {
+		prompt_card(`Choose whether to place or change an order.`)
+		button("place_order", has_order(A, POOL))
+		button("change_order", can_change_any_order_with_good_leadership())
+	},
+	place_order() { this.finish("place") },
+	change_order() { this.finish("change") },
+	finish(choice) {
+		push_undo()
+		end(choice)
+	}
+}
+
+P.good_leadership_place_choose = {
+	prompt() {
+		prompt_card(`Select a French-occupied area to place an order.`)
+		area_actions(area => on_map(area) && has_french_sp(area))
+	},
+	area(area) {
+		push_undo()
+		L.area = area
+		log(`Placed at ${format_area(area)}`)
+		goto("good_leadership_place", { area })
+	}
+}
+
+P.good_leadership_change = {
+	prompt() {
+		prompt_card(`Select an on-map order to change.`)
+		order_actions(can_change_order_with_good_leadership)
+	},
+	order(order) {
+		push_undo()
+		const area = order_location(order)
+		remove_order(order)
+		log_masked(FRANCE, `Removed from ${format_area(area)}`, `Changed at ${format_area(area)}`)
+		log_only(FRANCE, format_i(order_type_name(order_type(order))))
+		log_only(FRANCE, `Placed`)
+		goto("good_leadership_place", { area })
+	}
+}
+
+P.good_leadership_place = {
+	// L.area
+	prompt() {
+		prompt_card(`Select an order to place at ${format_area(L.area)}.`)
+		order_actions(order => order_type(order) !== DUMMY_ORDER, POOL)
+	},
+	order(order) {
+		push_undo()
+		place_order(order, L.area)
+		log_masked(FRANCE, format_i(order_type_name(order_type(order))), format_i(`French order`))
+		end()
+	}
+}
+
+P.good_leadership_relocate = {
+	prompt() {
+		prompt_card(`Select a French leader to relocate.`)
+		all_leaders(FRANCE).filter(leader => leader_on_map(leader) && leader !== L_SCHWARZENBERG).forEach(action_leader)
+		button_pass()
+	},
+	leader(leader) {
+		push_undo()
+		log("Relocated")
+		logi(format_leader(leader))
+		goto("relocate_leader", { leader })
+	},
+	pass() {
+		push_undo()
+		end()
+	}
+}
+
+// FR #37: Poniatowski's V Corps
+function count_exhausted_moving_infantry() {
+	let count = 0
+	sps_at_area(last_moved_area())?.forEach(entry => {
+		if (sp_moving(entry) && set_has(EXHAUSTED_INFANTRY_SP_TYPES, sp_type(entry)))
+			count += sp_num(entry)
+	})
+	return count
+}
+
+P.may_play_poniatowskis_v_corps = new MayPlayEvent(
+	C_PONIATOWSKIS_V_CORPS,
+	"rally exhausted Infantry SPs in the moving force"
+)
+
+P.poniatowskis_v_corps = script(`
+	set L.count (Math.min(count_exhausted_moving_infantry(), 2))
+	while (L.count > 0) {
+		call rally_sp { area: last_moved_area(), types: EXHAUSTED_INFANTRY_SP_TYPES, moving: 1 }
+		decr L.count
+	}
+`)
 
 // FR #39: Chaos in the Rear Areas
 P.chaos_in_the_rear_areas = function() {
