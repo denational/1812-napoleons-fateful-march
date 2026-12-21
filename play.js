@@ -1048,7 +1048,7 @@ function update_orders() {
 			for (let order = 0; order < V.enemy_orders[player].length; ++order) {
 				if (V.enemy_orders[player][order] === OUT_OF_PLAY)
 					populate(pool_depots(player), 0, "order", order + first_order(player))
-				if (V.enemy_orders[player][order] !== POOL)
+				else if (V.enemy_orders[player][order] !== POOL)
 					populate("orders_stack", V.enemy_orders[player][order], "order", order + first_order(player))
 				update_keyword("order", order + first_order(player), `hidden ${abbreviation(player)}`)
 			}
