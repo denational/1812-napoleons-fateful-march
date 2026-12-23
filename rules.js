@@ -568,7 +568,7 @@ function discard_or_remove_card(card) {
 }
 
 function return_dummy(player) {
-	add_to_hand(player, dummy(player))
+	add_to_hand(dummy(player))
 }
 
 function reshuffle_deck(player) {
@@ -798,7 +798,7 @@ function has_any_leader(player) {
 	return false
 }
 
-function move_leader(leader, area, from = is_leader_moving(leader) ? last_moved_area() : decode_leader_from(leader)) {
+function move_leader(leader, area, from = decode_leader_from(leader)) {
 	const e = leader_entry(leader)
 	G.leaders[leader] = pack_leader_entry(leader, decode_leader_moved(e), decode_leader_moving(e), area, decode_leader_strength(e), from)
 }
@@ -1110,6 +1110,23 @@ function count_sps(player, area) {
 	return friendly_sps_at_area(player, area)?.reduce((a, entry) => a + sp_num(entry), 0) ?? 0
 }
 
+function count_sps_callback(player, area, callback) {
+	let count = 0
+	friendly_sps_at_area(player, area)?.forEach(entry => {
+		if (callback(entry))
+			count += sp_num(entry)
+	})
+	return count
+}
+
+function count_infantry(player, area) {
+	return count_sps_callback(player, area, entry => is_infantry(sp_type(entry)))
+}
+
+function count_guard(player, area) {
+	return count_sps_callback(player, area, entry => is_guard(sp_type(entry)))
+}
+
 function find_sp_entry(player, area, type, strength, from, moving) {
 	return sps_at_area(area)?.find(entry => {
 		return (player === sp_player(entry) || player === null)
@@ -1188,6 +1205,21 @@ function eliminate_sp_entry(entry, num = 1) {
 	eliminate_sp(sp_player(entry), sp_area(entry), sp_type(entry), num, sp_strength(entry), sp_from(entry), sp_moving(entry))
 }
 
+function eliminate_all_sps(player, area) {
+	let entries = friendly_sps_at_area(player, area)
+	if (entries)
+		entries.forEach(entry => eliminate_sp_entry(entry, sp_num(entry)))
+}
+
+function all_player_from(player, area) {
+	let froms = []
+	friendly_sps_at_area(player, area)?.forEach(entry => {
+		if (!set_has(froms, sp_from(entry)))
+			set_add(froms, sp_from(entry))
+	})
+	return froms.filter(on_map)
+}
+
 /* TIME */
 function turn() {
 	return Object.hasOwn(G, "turn") ? G.turn : G.start_turn
@@ -1223,7 +1255,7 @@ function vp_advantage() {
 }
 
 function battle_vp_shift_amount(losses) {
-	log(`${ROLES[current_battle_winner()]} eliminated ${losses} SPs.`)
+	log(`${ROLES[battle_winner()]} eliminated ${losses} SPs.`)
 	return losses <= 11 ? Math.floor(losses / 3) : 5
 }
 
@@ -1372,6 +1404,10 @@ function increase_devastation(area) {
 /* CONNECTIONS */
 function find_connection(from, to) {
 	return data.connections.findIndex(conn => (set_has(conn, from) && set_has(conn, to)))
+}
+
+function find_connection_other(id, area) {
+	return data.connections[id].find(item => item !== area)
 }
 
 /* DICE */
@@ -1725,6 +1761,10 @@ function button_shuffle(enabled = true) {
 
 function button_discard_and_redraw(enabled = true) {
 	button("discard_and_redraw", enabled)
+}
+
+function button_eliminate(enabled = true) {
+	button("eliminate", enabled)
 }
 
 /* ACTIONS */
@@ -2527,7 +2567,17 @@ function setup_oct() {
 }
 
 // === STATE TEMPLATES ===
-// NOTE: Placed here since classes need to be defined above their use.
+// Simple string replacer to evaluate static strings stored in instantiations of state templates.
+function eval_static_text(text) {
+	text = text.replace(/\{R\}/g, ROLES[A]) // Active player
+	text = text.replace(/\{I\}/g, ROLES[opponent(A)]) // Inactive player
+	text = text.replace(/\{S\}/g, () => format_area(L.area)) // Area
+	text = text.replace(/\{L\}/g, () => format_leader(L.leader)) // Leader
+	text = text.replace(/\{O\}/g, () => order_type_name(L.type)) // Order type
+	text = text.replace(/\{L\.(.*?)\}/g, (_, p1) => L[p1] ) // Any property defined as {L.*}
+	text = text.replace(/\{G\.(.*?)\}/g, (_, p1) => G[p1] ) // Any property defined as {G.*}
+	return text
+}
 
 // Standard template for playing events.
 // Keeps some event data static rather than storing it with each game.
@@ -2550,11 +2600,11 @@ class PlayEvents {
 	}
 	prompt() {
 		if (L.events.length > 0) {
-			prompt(`You may play events ${this.suffix}, or pass. (${array_join_or(L.events.map(format_card))})`)
+			prompt(`You may play events ${eval_static_text(this.suffix)}, or pass. (${array_join_or(L.events.map(format_card))})`)
 			L.events.forEach(action_card)
 		} else {
 			if (L.any)
-				prompt(`Play events ${this.suffix}: All done.`)
+				prompt(`Play events ${eval_static_text(this.suffix)}: All done.`)
 			else
 				prompt(`You do not have any playable events in hand.`)
 		}
@@ -2578,7 +2628,7 @@ class PlayEvents {
 class DesignateArea {
 	constructor(text, inactive, area_callback, should_not_log, should_return_area) {
 		this.text = text
-		this.inactive = inactive ?? ""
+		this.inactive_text = inactive ?? ""
 		this.callback = area_callback
 		this.no_log = should_not_log
 		this.return = should_return_area
@@ -2588,6 +2638,7 @@ class DesignateArea {
 		//	log_card()
 		L.area = -1
 	}
+	get inactive() { return eval_static_text(this.inactive_text) }
 	prompt() {
 		const areas = this.callback(A)
 		if (areas.length > 0) {
@@ -2595,7 +2646,7 @@ class DesignateArea {
 				prompt_card(`Designate an area. (${area_list_or(areas)})`)
 				areas.forEach(action_area)
 			} else {
-				prompt_card(this.text.replace("S$", format_area(L.area)))
+				prompt_card(eval_static_text(this.text))
 				button_confirm()
 			}
 		} else {
@@ -2609,7 +2660,7 @@ class DesignateArea {
 	}
 	confirm() {
 		push_undo()
-		// log(this.text.replace("S$", format_area(L.area)))
+		// log(this.text.replace("{S}", format_area(L.area)))
 		if (this.return)
 			L.L.$ = L.area
 		else
@@ -2620,6 +2671,181 @@ class DesignateArea {
 		push_undo()
 		// if (!this.no_log)
 		// 	log(`No eligible areas.`)
+		end()
+	}
+}
+
+class ConfirmEvent {
+	constructor(sequence, is_persistent, inactive, should_not_log) {
+		this.sequence = sequence
+		this.persistent = is_persistent ?? false
+		this.inactive_text = inactive ?? ""
+		this.no_log = should_not_log ?? false
+	}
+	_begin() {
+		L.step = 0
+	}
+	msg() {
+		var msg
+		if (typeof this.sequence === "string")
+			msg = this.sequence
+		else if (typeof this.sequence[L.step] === "string")
+			msg = this.sequence[L.step]
+		else
+			msg = this.sequence[L.step].msg
+		return msg
+	}
+	get inactive() { return eval_static_text(this.inactive_text) }
+	prompt() {
+		prompt_card(eval_static_text(this.msg()))
+		button_confirm()
+	}
+	confirm() {
+		push_undo()
+		const size = typeof this.sequence === "string" ? 1 : this.sequence.length
+		// this.log(this.msg)
+		++L.step
+		while (L.step < size) {
+			if (typeof this.sequence[L.step] === "string" || this.sequence[L.step].pred === undefined || this.sequence[L.step].pred())
+				return
+			++L.step
+		}
+		if (L.step >= size) {
+			if (this.persistent)
+				add_persistent_event()
+			end()
+		}
+	}
+}
+
+class PlaceLeader {
+	constructor(leader, areas, inactive, reinforcements) {
+		this.leader = leader
+		this.areas = areas
+		this.inactive_text = inactive
+		if (reinforcements)
+			this.reinforcements = reinforcements
+	}
+	_begin() {
+		log("Placed")
+	}
+	get inactive() { return eval_static_text(this.inactive_text) }
+	prompt() {
+		let areas = Array.isArray(this.areas) ? this.areas : this.areas()
+		if (this.reinforcements)
+			prompt_card(`Place ${format_leader(this.leader)} along with ${array_join_and(this.reinforcements.map(sp_type_name))} at ${area_list_or(areas)}.`)
+		else
+			prompt_card(`Place ${format_leader(this.leader)} at ${area_list_or(areas)}.`)
+		areas.forEach(action_area)
+	}
+	area(area) {
+		push_undo()
+		move_leader(this.leader, area)
+		logi(format_leader(this.leader))
+		this.reinforcements?.forEach((type) => {
+			add_sp(A, area, type)
+			log(`1 ${sp_type_name(type)}`)
+		})
+		end()
+	}
+}
+
+class MayPlayEvent {
+	constructor(card, suffix, inactive, should_return) {
+		this.event = card
+		this.inactive_text = inactive ?? ""
+		this.suffix = suffix ?? ""
+		if (should_return)
+			this.return = should_return
+	}
+	_begin() {
+		// L.info (env object to pass down to the event state)
+		// Some cards are identical, so we can define an instantiation with an array 'card' field.
+		if (Array.isArray(this.event)) {
+			L.event = this.event.filter(card => hand_has(A, card))
+			if (L.event.length === 1)
+				L.event = L.event[0]
+		} else {
+			L.event = this.event
+		}
+	}
+	get inactive() { return eval_static_text(this.inactive_text) }
+	prompt() {
+		if (Array.isArray(L.event)) {
+			if (L.event.length > 0) {
+				prompt(`You may play ${array_join_or(L.event.map(format_card))} ${eval_static_text(this.suffix)}.`)
+				L.event.forEach(action_card)
+			} else {
+				prompt(`No playable events in hand.`)
+			}
+		} else {
+			if (hand_has(A, L.event)) {
+				prompt(`You may play ${format_card(L.event)} ${eval_static_text(this.suffix)}.`)
+				button_play()
+				action_card(L.event)
+			} else {
+				prompt(`No playable events in hand.`)
+			}
+		}
+		button_pass()
+	}
+	play() {
+		this.card(L.event)
+	}
+	card(card) {
+		push_undo()
+		if (L.info !== undefined) {
+			goto("event", { card, info: L.info })
+		} else {
+			goto("event",  { card })
+		}
+	}
+	pass() {
+		push_undo()
+		if (this.return)
+			L.L.$ = true
+		end()
+	}
+}
+
+// Place orders of a specific type.
+// TODO: Accept a non-function predicate.
+class PlaceOrdersOfType {
+	constructor(type, amount, callback) {
+		this.type = type
+		this.inactive_text = `place ${order_type_name(type)} orders`
+		this.amount = amount
+		this.callback = callback
+	}
+	_begin() {
+		log(`Placed ${order_type_name(this.type)} orders`)
+		L.amount = Math.min(this.amount, array_count(orders_at_area(A, POOL), o => order_type(o) === this.type))
+	}
+	get inactive() { return eval_static_text(this.inactive_text) }
+	prompt() {
+		if (L.amount === 0) {
+			prompt_card(`No ${order_type_name(this.type)} order in pool to place.`)
+			button_confirm()
+		} else {
+			prompt_card(`Select areas to place ${order_type_name(this.type)} orders: ${L.amount} remaining.`)
+			area_actions(area => on_map(area) && this.callback(area))
+			button_pass()
+		}
+	}
+	area(area) {
+		push_undo()
+		place_order_of_type(A, this.type, area)
+		logi(format_area(area))
+		if (--L.amount === 0)
+			end()
+	}
+	pass() {
+		push_undo()
+		end()
+	}
+	confirm() {
+		push_undo()
+		logi(`Nowhere`)
 		end()
 	}
 }
@@ -2667,8 +2893,8 @@ P.setup_hand = {
 		L.has_shuffled = false
 		L.drawn_card = -1
 	},
-	_fork(new_L, player) {
-		new_L.hand_size = scenario_data(G.scenario).hand_size[player]
+	_fork(L, player) {
+		L.hand_size = scenario_data(G.scenario).hand_size[player]
 	},
 	inactive: "setup their hand",
 	prompt() {
@@ -2817,9 +3043,9 @@ P.draw_card = {
 		L.drawn_card = -1
 		L.count ??= 1
 	},
-	_fork(new_L, player) {
-		if (Array.isArray(new_L.count))
-			new_L.count = new_L.count[player]
+	_fork(L, player) {
+		if (Array.isArray(L.count))
+			L.count = L.count[player]
 	},
 	inactive: "draw a card",
 	prompt() {
@@ -3185,8 +3411,8 @@ P.do_place_orders = {
 		L.selected_order = -1
 		this._update_local_state()
 	},
-	_fork(new_L, player) {
-		new_L.orders_to_place = G.selected_orders[player].slice()
+	_fork(L, player) {
+		L.orders_to_place = G.selected_orders[player].slice()
 		G.selected_orders[player].length = 0
 		if (player === RUSSIA && is_event_active(C_COMMAND_FRICTION))
 			L.discarded = -1
@@ -3355,17 +3581,9 @@ P.execute_orders = script(`
 			}
 		}
 		call end_order_phase_events
-		if (L.type === EVADE) {
-			finish "WIP" "fuzz test"
-		} else {
-			goto cleanup_orders_phase
-		}
+		goto cleanup_orders_phase
 	} else {
-		if (L.type === EVADE) {
-			finish "WIP" "fuzz test"
-		} else {
-			goto log_no_orders_placed
-		}
+		goto log_no_orders_placed
 	}
 `)
 
@@ -3649,8 +3867,8 @@ P.change_orders = {
 		if (!Array.isArray(G.active))
 			L.eligible_leaders = all_leaders(A).filter(leader => can_change_order(leader))
 	},
-	_fork(new_L, player) {
-		new_L.eligible_leaders = all_leaders(player).filter(leader => can_change_order(leader))
+	_fork(L, player) {
+		L.eligible_leaders = all_leaders(player).filter(leader => can_change_order(leader))
 		// TODO
 		// if (new_L.eligible_leaders.length === 0)
 		//	_exit(player)
@@ -4610,7 +4828,7 @@ P.cavalry_patrols = script(`
 `)
 
 P.cavalry_patrols_designate = new DesignateArea(
-	"Reveal all SPs, leaders, and orders at S$",
+	"Reveal all SPs, leaders, and orders at {S}",
 	`designate cavalry patrols target`,
 	valid_cavalry_patrols_targets,
 	false,
@@ -4665,11 +4883,15 @@ P.evade = script(`
 	eval { delete L.$ }
 	if (L.destination > -1) {
 		call select_force { area: L.area }
+		// TO CHECK: Can Russia get completely eliminated with Tough Rearguard if they have no fresh SPs?
 		if (can_apply_event(C_TOUGH_REARGUARD)) {
 			call_active RUSSIA resolve_event { card: C_TOUGH_REARGUARD, area: L.area }
 		}
 		if (has_enemy_sp(L.evader, L.area) && count_moving_sps(L.area) === count_sps(L.evader, L.area)) {
 			call evade_pursuit { evader: L.evader, area: L.area }
+		}
+		if (!has_fresh_sp(L.evader, L.area)) {
+			call_active L.evader eliminate_all_sps { area: L.area }
 		}
 		if (has_friendly_sp(L.evader, L.area)) {
 			call perform_movement { from: L.area, to: L.destination }
@@ -4749,7 +4971,53 @@ P.pursuit_warn = {
 	}
 }
 
+/* ANNIHILATION */
+P.eliminate_all_sps = {
+	// L.area
+	inactive: "eliminate all SPs",
+	prompt() {
+		if (!L.has_eliminated) {
+			prompt(`No more fresh SPs at: eliminate all friendly SPs at ${format_area(L.area)}.`)
+			button_eliminate()
+		} else {
+			prompt(`Eliminate all SPs: All done.`)
+			button_done()
+		}
+	},
+	eliminate() {
+		push_undo()
+		const count = count_sps(A, L.area)
+		log(`${ROLES[A]} has no more fresh SPs.`)
+		log(`Eliminated all SPs at ${format_area(L.area)}.`)
+		eliminate_all_sps(A, L.area)
+		L.has_eliminated = 1
+		if (has_battle(L.area))
+			end_battle(L.area)
+		call("resolve_elimination_penalties", { area: L.area, count })
+	},
+	done() {
+		push_undo()
+		end()
+	}
+}
+
+P.resolve_elimination_penalties = script(`
+	if (has_friendly_leader(A, L.area)) {
+		call eliminate_leader { area: L.area }
+	}
+	if (phase() === PHASE_BATTLES_PHASE) {
+		call shift_initiative { in_favor_of: opponent(A), amount: 1 }
+		call shift_vp { in_favor_of: opponent(A), amount: L.count }
+	}
+	log ""
+`)
+
 // === BATTLES ===
+const NUM_BATTLE_TYPES = 3
+const BATTLES_WITHOUT_LEADERS = 0
+const BATTLES_WHERE_ONE_SIDE_HAS_LEADER = 1
+const BATTLES_WHERE_BOTH_SIDES_HAVE_LEADERS = 2
+
 function new_battle() {
 	return {
 		attacker: { player: -1, forces: [], losses: 0, eliminated: 0 },
@@ -4884,6 +5152,296 @@ function has_enemy_used_connection(player, area, from) {
 	return enemy_sps_at_area(player, area)?.some(entry => sp_from(entry) === from) ?? false
 }
 
+function add_battle_event(event, area = G.battle) {
+	set_add(battle_entry(area).events, event)
+}
+
+function remove_battle_event(event, area = G.battle) {
+	set_delete(battle_entry(area).events, event)
+}
+
+function is_battle_event_active(event, area = G.battle) {
+	return set_has(battle_entry(area).events, event)
+}
+
+function count_connections_used(player, area = G.battle) {
+	return all_player_from(player, area).length
+}
+
+function has_defend_order(player = defender(), area = G.battle) {
+	return defender() === player && player_battle_data(player, area)?.defend
+}
+
+/* BATTLES PHASE */
+// Main
+P.battles_phase = script(`
+	eval { log_h2("Battles") }
+	call_simul change_orders
+	call_active (initiative()) resolve_battles
+	finish "WIP" "fuzz test"
+	goto clear_movement_flags
+`)
+
+// Resolve Battles
+function battle_bucket(area) {
+	const att = attacker(), def = defender()
+	if (has_friendly_leader(att, area) && has_friendly_leader(def, area))
+		return BATTLES_WHERE_BOTH_SIDES_HAVE_LEADERS
+	if (has_friendly_leader(att, area) || has_friendly_leader(def, area))
+		return BATTLES_WHERE_ONE_SIDE_HAS_LEADER
+	return BATTLES_WITHOUT_LEADERS
+}
+
+function sort_battles_by_type() {
+	var battles = new_array_fill(NUM_BATTLE_TYPES, () => [])
+	map_for_each(G.battles, (area) => set_add(battles[battle_bucket(area)], area))
+	return battles
+}
+
+function update_battle_list(must_execute) {
+	if (must_execute !== undefined) {
+		while (L.type < BATTLES_WHERE_BOTH_SIDES_HAVE_LEADERS) {
+			if (L.battles[L.type].length > 0)
+				break
+			++L.type
+		}
+	} else {
+		L.battles = sort_battles_by_type()
+		L.type = L.battles.findIndex(battle_list => battle_list.length > 0)
+	}
+}
+
+P.resolve_battles = {
+	_begin() {
+		log_h3("Resolve Battles")
+		update_battle_list()
+	},
+	prompt() {
+		if (L.type === NONE) {
+			prompt(`No battles to execute this turn.`)
+			button_confirm()
+		} else if (L.must_resolve !== undefined) {
+			prompt(`Select next battle that MUST be resolved now: ${format_area(L.must_resolve)}.`)
+			action_area(L.must_resolve)
+		} else if (L.battles.every(list => list.length === 0)) {
+			prompt(`Execute battles: All done.`)
+			button_done()
+		} else {
+			var msg = `Pick next battle where `
+			if (L.type === BATTLES_WITHOUT_LEADERS)
+				msg += `neither side has leaders.`
+			else if (L.type === BATTLES_WHERE_ONE_SIDE_HAS_LEADER)
+				msg += `only one side has a leader.`
+			else
+				msg += `both sides have leaders.`
+
+			prompt(`${msg} (${area_list_or(L.battles[L.type])})`)
+			L.battles[L.type].forEach(action_area)
+		}
+	},
+	area(area) {
+		push_undo()
+		if (L.$ !== undefined)
+			delete L.$
+		G.battle = area
+		set_delete(L.battles[L.type], area)
+		log_h4(format_area(G.battle), attacker())
+		log()
+		call("battle")
+	},
+	_resume() {
+		G.battle = -1
+		update_battle_list(L.$)
+	},
+	confirm() {
+		push_undo()
+		log(`No battles to execute this turn.`)
+		end()
+	},
+	done() {
+		push_undo()
+		end()
+	}
+}
+
+/* BATTLE */
+function is_eliminated_early(player) {
+	return !has_fresh_sp(player, G.battle)
+}
+
+function player_eliminated_early() {
+	const ru = is_eliminated_early(RUSSIA), fr = is_eliminated_early(FRANCE)
+	if (ru === fr)
+		return NONE
+	else if (ru)
+		return RUSSIA
+	return FRANCE
+}
+
+P.battle = script(`
+	if (false && player_eliminated_early() > NONE) {
+		call_active (player_eliminated_early()) eliminate_all_sps
+		log ""
+		goto end_battle
+	}
+	call play_battle_events
+	finish "WIP" "fuzz test"
+	call reveal_defend_orders
+	call calculate_combat_value
+	call_simul roll_battle_die
+	call determine_losses
+	call_simul assign_battle_losses
+	if (any_end_battle_events()) {
+		call end_battle_events
+	}
+	goto determine_battle_winner
+`)
+
+/* PLAY BATTLE EVENTS */
+P.play_battle_events = script(`
+	call_simul commit_battle_events
+	// if (is_battle_event_active(C_THE_IMPERIAL_GUARD)) {
+	// 	call_active RUSSIA may_play_indecision { response_to: "the_imperial_guard" }
+	// }
+	// if (is_battle_event_active(C_CONFUSING_ORDERS)) {
+	//	call_active FRANCE resolve_event { card: C_CONFUSING_ORDERS }
+	// }
+	call execute_battle_events
+`)
+
+// Commit battle events.
+function max_battle_events_playable(player, area = G.battle) {
+	switch (seniormost_leader(player, area)) {
+	case L_NAPOLEON: return 4
+	case L_DE_TOLLY:
+	case L_BAGRATION:
+	case L_DE_BEAUHARNAIS:
+	case L_DAVOUT:
+		return 3
+	case L_KUTUZOV:
+	case L_TORMASOV:
+	case L_WITTGENSTEIN:
+	case L_CHICHAGOV:
+	case L_SCHWARZENBERG:
+		return 2
+	default: return 1
+	}
+}
+
+function count_battle_cards_in_hand(player) {
+	return array_count(hand(player), card => is_battle_event(card) && can_play_event(card))
+}
+
+P.commit_battle_events = {
+	_begin() {
+		G.committed_cards = [[], []]
+		L.selected = []
+	},
+	_fork(L, player) {
+		L.max = max_battle_events_playable(player)
+		L.in_hand_count = count_battle_cards_in_hand(player) + 1 // Dummy
+	},
+	inactive: "play battle events",
+	prompt() {
+		if (L.in_hand_count > 0 && G.committed_cards[A].length < L.max) {
+			prompt(`You may play any battle cards, or a dummy.`)
+			hand(R).forEach(card => {
+				if (is_dummy(card) || (is_battle_event(card) && can_play_event(card)))
+					action_card(card)
+			})
+		} else {
+			prompt(`Play battle events: All done.`)
+		}
+		G.committed_cards[A].forEach(action_card)
+		button_undo(G.committed_cards[A].length > 0)
+		button_done()
+	},
+	card(card) {
+		if (set_has(G.committed_cards[A], card))
+			this.uncommit_card(card)
+		else
+			this.commit_card(card)
+	},
+	commit_card(card) {
+		L.selected.push(card)
+		remove_card_from_hand(card)
+		commit_card(card)
+		--L.in_hand_count
+	},
+	uncommit_card(card) {
+		array_delete_item(L.selected, card)
+		add_to_hand(card)
+		uncommit_card(card)
+		++L.in_hand_count
+	},
+	undo() {
+		this.uncommit_card(L.selected.pop())
+	},
+	done() {
+		delete L.selected
+		end_simul()
+	},
+	_end() {
+		for_each_player(player => {
+			log(ROLES[player])
+			if (G.committed_cards[player].length === 0) {
+				logi("Nothing")
+				return
+			}
+			G.committed_cards[player].forEach(card => {
+				logi(format_card(card))
+				if (!is_dummy(card)) {
+					add_battle_event(card)
+					set_add(G.played_cards[player], card)
+				}
+			})
+			if (set_has(G.committed_cards[player], dummy(player)))
+				return_dummy(player)
+			clear_committed_cards(player)
+		})
+	}
+}
+
+// Execute battle events.
+const REQUIRES_OPPONENT_ACTION = array_sort([
+	C_OUTFLANKING_RU, C_DELAYED_FORCES_RU, C_TREACHEROUS_ALLIES,
+	C_OUTFLANKING_FR_1, C_OUTFLANKING_FR_2, C_DELAYED_FORCES_FR
+])
+
+P.execute_battle_events = script(`
+	call_simul implement_battle_events
+	// Since cards are sorted by id, France will resolve first.
+	for L.card in REQUIRES_OPPONENT_ACTION {
+		if (is_battle_event_active(L.card)) {
+			call_active (opponent(card_owner(L.card))) resolve_event { card: L.card }
+		}
+	}
+`)
+
+P.implement_battle_events = {
+	_fork(L, player) {
+		L.events = G.played_cards[player].slice()
+	},
+	prompt() {
+		if (L.events.length > 0) {
+			prompt(`Select next battle event to execute. (${array_join_or(L.events.map(format_card))})`)
+			L.events.forEach(action_card)
+		} else {
+			prompt(`Execute battle events: All done.`)
+			button_done()
+		}
+	},
+	card(card) {
+		push_undo()
+		set_delete(L.events, card)
+		call("event", { card })
+	},
+	done() {
+		log()
+		end_simul()
+	}
+}
+
 /* PURSUIT */
 function pursuit_cavalry(player) {
 	const area = G.pursuit.area
@@ -4930,8 +5488,8 @@ P.pursuit = {
 		delete L.pursuer
 		uplevel_pursuit_info()
 	},
-	_fork(new_L, player) {
-		new_L.strength = pursuit_cavalry(player)
+	_fork(L, player) {
+		L.strength = pursuit_cavalry(player)
 	},
 	prompt() {
 		prompt(`Reveal pursuit strength (1x Cavalry + 2x Cossack): ${L.strength}.`)
@@ -5042,7 +5600,7 @@ function could_attrition_eliminate(player, areas, types = EXHAUSTED_SP_TYPES, st
 		if (num_exhausted_sps < 2)
 			return false
 		for (let area of areas) {
-			if (has_sp_entry(player, area, EXHAUSTED_CAVALRY, strength, from, moving) || has_sp_of_type(player, area, EXHAUSTED_COSSACK, strength, from, moving))
+			if (has_sp_entry(player, area, EXHAUSTED_CAVALRY, strength, from, moving) || has_sp_entry(player, area, EXHAUSTED_COSSACK, strength, from, moving))
 				return true
 			if (!has_sp_entry(player, area, FRESH_CAVALRY, strength, from, moving) && !has_sp_entry(player, area, FRESH_COSSACK, strength, from, moving))
 				return true
@@ -5056,7 +5614,7 @@ function could_attrition_eliminate(player, areas, types = EXHAUSTED_SP_TYPES, st
 function attrition_exhaust_entry(entry) {
 	exhaust_sp_entry(entry)
 	--G.attrition.losses_remaining
-	map_increment(G.attrition.previously_exhausted, sp_type(entry))
+	map_incr(G.attrition.previously_exhausted, sp_type(entry))
 }
 
 function attrition_eliminate_entry(entry) {
@@ -5065,7 +5623,7 @@ function attrition_eliminate_entry(entry) {
 		L.count = 0
 		--G.attrition.losses_remaining
 	}
-	map_increment(G.attrition.previously_eliminated, sp_type(entry))
+	map_incr(G.attrition.previously_eliminated, sp_type(entry))
 }
 
 function attrition_exhaust_actions(player, areas, types, strength, from, moving) {
@@ -5524,7 +6082,7 @@ P.event_infantry_reinforcements = {
 	area(area) {
 		push_undo()
 		add_sp(A, area, FRESH_INFANTRY, 1)
-		map_increment(L.placed, area)
+		map_incr(L.placed, area)
 		if (--L.count === 0)
 			end()
 	},
@@ -5648,191 +6206,41 @@ P.relocate_leader = {
 	}
 }
 
-/* COMMON EVENT STATE TEMPLATES */
-class ConfirmEvent {
-	constructor(sequence, is_persistent, inactive, should_not_log) {
-		this.sequence = sequence
-		this.persistent = is_persistent ?? false
-		this.inactive = inactive ?? ""
-		this.no_log = should_not_log ?? false
-	}
+// Designate a connection.
+P.designate_connection = {
 	_begin() {
-		L.step = 0
-	}
-	_msg() {
-		var msg
-		if (typeof this.sequence[L.step] === "string")
-			msg = this.sequence[L.step]
-		else
-			msg = this.sequence[L.step].msg
-
-		if (L.area)
-			msg = msg.replace("S$", format_area(L.area))
-		if (L.type !== undefined)
-			msg = msg.replace("O$", format_order_type(L.type))
-
-		return msg
-	}
+		L.from = -1
+	},
 	prompt() {
-		prompt_card(this._msg())
-		button_confirm()
-	}
-	confirm() {
-		push_undo()
-		// this.log(this._msg)
-		++L.step
-		while (L.step < this.sequence.length) {
-			if (typeof this.sequence[L.step] === "string" || this.sequence[L.step].pred === undefined || this.sequence[L.step].pred)
-				return
-			++L.step
-		}
-		if (L.step >= this.sequence.length) {
-			if (this.persistent)
-				add_persistent_event()
-			end()
-		}
-	}
-}
-
-class PlaceLeader {
-	constructor(leader, areas, inactive, reinforcements) {
-		this.leader = leader
-		this.areas = areas
-		this.inactive = inactive
-		if (reinforcements)
-			this.reinforcements = reinforcements
-	}
-	_begin() {
-		log("Placed")
-	}
-	prompt() {
-		let areas = Array.isArray(this.areas) ? this.areas : this.areas()
-		if (this.reinforcements)
-			prompt_card(`Place ${format_leader(this.leader)} along with ${array_join_and(this.reinforcements.map(sp_type_name))} at ${area_list_or(areas)}.`)
-		else
-			prompt_card(`Place ${format_leader(this.leader)} at ${area_list_or(areas)}.`)
-		areas.forEach(action_area)
-	}
-	area(area) {
-		push_undo()
-		move_leader(this.leader, area)
-		logi(format_leader(this.leader))
-		this.reinforcements?.forEach((type) => {
-			add_sp(A, area, type)
-			log(`1 ${sp_type_name(type)}`)
-		})
-		end()
-	}
-}
-
-class MayPlayEvent {
-	constructor(card, suffix, inactive, should_return) {
-		this.event = card
-		this.inactive = inactive ?? ""
-		this.suffix = suffix ?? ""
-		if (should_return)
-			this.return = should_return
-	}
-	_begin() {
-		// L.info (env object to pass down to the event state)
-
-		// Some cards are identical, so we can define an instantiation with an array 'card' field.
-		if (Array.isArray(this.event)) {
-			L.event = this.event.filter(card => hand_has(A, card))
-			if (L.event.length === 1)
-				L.event = L.event[0]
+		if (L.from === -1) {
+			prompt_card(`Designate one connection used to enter battle at ${format_area(G.battle)}. ` + L.effect)
+			all_player_from(opponent(A), G.battle).forEach(from => action_connection(from, G.battle))
 		} else {
-			L.event = this.event
-		}
-	}
-	prompt() {
-		if (Array.isArray(L.event)) {
-			if (L.event.length > 0) {
-				prompt(`You may play ${array_join_or(L.event.map(format_card))} ${this.suffix}.`)
-				L.event.forEach(action_card)
-			} else {
-				prompt(`No playable events in hand.`)
-			}
-		} else {
-			if (hand_has(A, L.event)) {
-				prompt(`You may play ${format_card(L.event)} ${this.suffix}.`)
-				button_play()
-				action_card(L.event)
-			} else {
-				prompt(`No playable events in hand.`)
-			}
-		}
-		button_pass()
-	}
-	play() {
-		this.card(L.event)
-	}
-	card(card) {
-		push_undo()
-		if (L.info !== undefined) {
-			goto("event", { card, info: L.info })
-		} else {
-			goto("event",  { card })
-		}
-	}
-	pass() {
-		push_undo()
-		if (this.return)
-			L.L.$ = true
-		end()
-	}
-}
-
-// Place orders of a specific type.
-class PlaceOrdersOfType {
-	constructor(type, amount, callback) {
-		this.type = type
-		this.inactive = `place ${order_type_name(type)} orders`
-		this.amount = amount
-		this.callback = callback
-	}
-	_begin() {
-		log(`Placed ${order_type_name(this.type)} orders`)
-		L.amount = Math.min(this.amount, array_count(orders_at_area(A, POOL), o => order_type(o) === this.type))
-	}
-	prompt() {
-		if (L.amount === 0) {
-			prompt_card(`No ${order_type_name(this.type)} order in pool to place.`)
+			prompt_card(`Designated the connection from ${format_area(L.from)} to ${format_area(G.battle)}.`)
 			button_confirm()
-		} else {
-			prompt_card(`Select areas to place ${order_type_name(this.type)} orders: ${L.amount} remaining.`)
-			area_actions(area => on_map(area) && this.callback(area))
-			button_pass()
 		}
-	}
-	area(area) {
+	},
+	connection(cid) {
 		push_undo()
-		place_order_of_type(A, this.type, area)
-		logi(format_area(area))
-		if (--L.amount === 0)
-			end()
-	}
-	pass() {
-		push_undo()
-		end()
-	}
+		L.from = find_connection_other(cid, G.battle)
+		log(`Designated connection from ${format_area(L.from)} to ${format_area(G.battle)}.`)
+	},
 	confirm() {
 		push_undo()
-		logi(`Nowhere`)
-		end()
+		end(L.from)
 	}
 }
 
 /* EVENTS */
 // RU #1: Well-Disciplined Retreat
 P.well_disciplined_retreat = new ConfirmEvent(
-	[ "For this, and the next, turn Russia suffers no exhaustion when using Evade orders." ],
+	"For this, and the next, turn Russia suffers no exhaustion when using Evade orders.",
 	true,
 	"retreat in good order"
 )
 
 P.well_disciplined_retreat_apply = new ConfirmEvent(
-	[ "No exhaustion when executing Evade orders." ],
+	"No exhaustion when executing Evade orders.",
 	false,
 	"retreat in good order"
 )
@@ -5887,10 +6295,32 @@ P.evasive_maneuvers = function() {
 P.evasive_maneuvers_confirm = new ConfirmEvent(
 	[
 		"This turn, Russia executes all Forced March orders first.",
-		"Russian forces using Forced March orders may not end moves, in or adjacent to, French-occupied areas."
+		"Russian forces using Forced March orders may not end moves in or adjacent to French-occupied areas."
 	],
 	true,
 	"conduct a quick retreat"
+)
+
+// RU #5: Idle Reserves
+C.idle_reserves = function() { return defender() === RUSSIA }
+
+P.idle_reserves = function() {
+	if (is_event_active(C_THE_IMPERIAL_GUARD))
+		goto("idle_reserves_no_effect")
+	else
+		goto("idle_reserves_cancel")
+}
+
+P.idle_reserves_no_effect = new ConfirmEvent(
+	`No effect: France played ${format_card(C_THE_IMPERIAL_GUARD)}.`,
+	false,
+	`see their plans thwarted`
+)
+
+P.idle_reserves_cancel = new ConfirmEvent(
+	`All Imperial Guard SPs fight X0.`,
+	false,
+	`make the Emperor hesitate`
 )
 
 // RU #6: Bagration's Retreat
@@ -5944,13 +6374,13 @@ P.prompt_may_play_bagrations_retreat = new MayPlayEvent(
 P.bagrations_retreat = script(`
 	set L.area L.info
 	eval { delete L.info }
-	call bagrations_retreat_designate { area: L.area }
+	call bagrations_retreat_designate { origin: L.area }
 	eval { add_persistent_event(C_BAGRATIONS_RETREAT, { destination: L.$ }) }
 	goto resolve_event { card: C_BAGRATIONS_RETREAT }
 `)
 
 P.bagrations_retreat_designate = new DesignateArea(
-	"Russian forces in adjacent areas use this order if they move to S$.",
+	"Russian forces in adjacent areas use this order if they move to {S}.",
 	"decide on retreat plans",
 	valid_bagrations_retreat_destinations,
 	false,
@@ -5981,6 +6411,61 @@ P.bagrations_retreat_resolve = {
 		delete_persistent_event(C_BAGRATIONS_RETREAT)
 	}
 }
+
+// RU #7: Indecision
+P.may_play_indecision = function() {
+	if (L.response_to === "the_imperial_guard")
+		goto("may_play_indecision_cancel_card", { info: L.response_to })
+	else
+		goto("may_play_indecision_cancel_order_change", { info: L.response_to }) // TODO
+}
+
+P.may_play_indecision_cancel_card = new MayPlayEvent(
+	C_INDECISION,
+	`cancel the effect of ${format_card(C_THE_IMPERIAL_GUARD)}`
+)
+
+P.indecision = function() {
+	if (L.info === "the_imperial_guard")
+		goto("indecision_cancel_the_imperial_guard")
+}
+
+P.indecision_cancel_the_imperial_guard = {
+	prompt() {
+		prompt_card(`Cancel the effect of ${format_card(C_THE_IMPERIAL_GUARD)} (cannot be undone).`)
+		button_confirm()
+	},
+	confirm() {
+		clear_undo()
+		log(`Cancelled ${format_card(C_THE_IMPERIAL_GUARD)}.`)
+		discard_or_remove_card(C_THE_IMPERIAL_GUARD)
+		remove_battle_event(C_THE_IMPERIAL_GUARD)
+		set_delete(G.played_cards[FRANCE], C_THE_IMPERIAL_GUARD)
+		end()
+	}
+
+}
+
+// RU #8: Fighting Withdrawal
+C.fighting_withdrawal = function() { return defender() === RUSSIA }
+
+P.fighting_withdrawal = new ConfirmEvent(
+	[
+		`Both sides losses are reduced by 2.`,
+		`No pursuit after battle, but Russia must retreat.`
+	],
+	false,
+	`extricate itself from the Grande Armée`
+)
+
+// RU #9: Uninspired Tactics
+C.uninspired_tactics = function() { return defender() === RUSSIA && (is_fortress_town(G.battle) || has_defend_order()) }
+
+P.uninspired_tactics = new ConfirmEvent(
+	`French losses +1.`,
+	false,
+	`make France pay dearly for their frontal assault`
+)
 
 // RU #10: Scorched Earth
 P.scorched_earth = script(`
@@ -6052,12 +6537,77 @@ P.holy_mother_russia_ru_resolve = script(`
 `)
 
 P.holy_mother_russia_ru_designate = new DesignateArea(
-	"The side controlling S$ at the end of the turn gains +1 VP.",
+	"The side controlling {S} at the end of the turn gains +1 VP.",
 	"exploit Russian troops' dissatisfaction",
 	enemy_controlled_key_cities,
 	true,
 	false
 )
+
+// RU #12, FR #6, FR #17: Outflanking
+const COULD_CANCEL_OUTFLANKING = [
+	array_sort([ C_DELAYED_FORCES_FR, C_THE_OLD_GUARD ]),	// Russia
+	array_sort([ C_POOR_COORDINATION_RU, C_DELAYED_FORCES_RU, C_FORTIFICATIONS ]) // France
+]
+
+function opponent_played_outflanking(player = A) {
+	if (player === FRANCE)
+		return is_battle_event_active(C_OUTFLANKING_RU)
+	return is_battle_event_active(C_OUTFLANKING_FR_1) || is_battle_event_active(C_OUTFLANKING_FR_2)
+}
+
+C.outflanking = function() { return attacker() === A && count_connections_used(A) > 1 }
+
+function is_outflanking_cancelled(player) {
+	return COULD_CANCEL_OUTFLANKING[player].some(event => is_battle_event_active(event))
+}
+
+P.outflanking = function() {
+	if (is_outflanking_cancelled(A))
+		goto("outflanking_no_effect")
+	else
+		goto("outflanking_confirm")
+}
+
+P.outflanking_no_effect = {
+	_begin() { L.cards = COULD_CANCEL_OUTFLANKING[A].filter(is_battle_event_active) },
+	prompt() {
+		prompt(`No effect: ${array_join_and(L.cards.map(format_card))} was played.`)
+		button_confirm()
+	},
+	confirm() {
+		push_undo()
+		L.cards.forEach(card => log(`${format_card(card)}: No effect.`))
+		end()
+	}
+}
+
+P.outflanking_confirm = new ConfirmEvent(
+	`Confirm: {I} will designate a connection as the main attack.`,
+	false,
+	`attack {I} from multiple directions`
+)
+
+P.outflanking_resolve = script(`
+	active (defender())
+	call designate_connection { effect: "Forces entering across other connections fight X0." }
+	eval { player_battle_data(attacker()).outflanking = L.$ }
+`)
+
+P.cancel_outflanking = {
+	_begin() {
+		L.card = A === RUSSIA ? C_OUTFLANKING_FR_1 : C_OUTFLANKING_RU
+	},
+	prompt() {
+		prompt_card(`Cancels the effect of ${format_card(L.card)}.`)
+		button_confirm()
+	},
+	confirm() {
+		push_undo()
+		log(`Cancels the effect of ${format_card(L.card)}.`)
+		end()
+	}
+}
 
 // RU #13: Garrison Troops
 function path_exists(player, a, b, visited = []) {
@@ -6108,7 +6658,7 @@ P.garrison_troops = {
 		move_sp(A, sp_area(L.selected), area, type, 1, sp_strength(L.selected), sp_from(L.selected), sp_moving(L.selected))
 
 		if (!map_has(L.moved, area)) map_set(L.moved, area, [])
-		map_increment(map_get(L.moved, area), type)
+		map_incr(map_get(L.moved, area), type)
 
 		L.selected = -1
 		if (++L.count >= 5)
@@ -6166,7 +6716,7 @@ P.pride_and_hesitation = script(`
 `)
 
 P.pride_and_hesitation_confirm = new ConfirmEvent(
-	[ `This turn, Russia +1 VP if any French leaders leave ${format_area(S_MOSCOW)}` ],
+	`This turn, Russia +1 VP if any French leaders leave ${format_area(S_MOSCOW)}`,
 	true,
 	`exploit ${format_leader(L_NAPOLEON)}'s hubris`
 )
@@ -6246,16 +6796,13 @@ const TREATY_OF_BUCHAREST_AREAS = array_sort([ S_UKRAINE, S_MOLDAVIA ])
 
 C.treaty_of_bucharest = function() { return month() >= AUG }
 
+// TODO: Force Russia to place 1 Inf. in Chichagov's area if no other SP is there.
 P.treaty_of_bucharest = script(`
 	call place_chichagov
 	goto event_infantry_reinforcements { count: 3, areas: TREATY_OF_BUCHAREST_AREAS }
 `)
 
-P.place_chichagov = new PlaceLeader(
-	L_CHICHAGOV,
-	TREATY_OF_BUCHAREST_AREAS,
-	"sign a treaty with the Ottomans"
-)
+P.place_chichagov = new PlaceLeader(L_CHICHAGOV, TREATY_OF_BUCHAREST_AREAS, "sign a treaty with the Ottomans")
 
 // RU #19: The Czar Leaves The Army
 C.the_czar_leaves_the_army = function() { return leader_on_map(L_ALEXANDER) }
@@ -6280,7 +6827,7 @@ P.flying_columns_place = new PlaceOrdersOfType(COSSACK_RAID, 2, area => has_coss
 
 // RU #22: City Ablaze!
 P.city_ablaze_warn = new ConfirmEvent(
-	[ `Russia may play ${format_card(C_CITY_ABLAZE)} Confirm move?` ],
+	`Russia may play ${format_card(C_CITY_ABLAZE)}. Confirm move?`,
 	false,
 	`bask in false glory`
 )
@@ -6315,6 +6862,38 @@ P.set_devastation = {
 		end()
 	}
 }
+
+// RU #23, FR #30: Stubborn Rearguard
+P.may_play_stubborn_rearguard = function() {
+	if (A === RUSSIA)
+		goto("may_play_stubborn_rearguard_ru")
+	else
+		goto("may_play_stubborn_rearguard_fr")
+}
+
+P.may_play_stubborn_rearguard_ru = new MayPlayEvent(
+	C_STUBBORN_REARGUARD_RU,
+	`cancel any losses from pursuit after this battle`,
+	`hold the line`
+)
+
+P.may_play_stubborn_rearguard_fr = new MayPlayEvent(
+	C_STUBBORN_REARGUARD_FR,
+	`cancel any losses from pursuit after this battle`,
+	`hold the line`
+)
+
+P.stubborn_rearguard = script(`
+	call stubborn_rearguard_confirm
+	eval { clear_undo() }
+	goto end_battle
+`)
+
+P.stubborn_rearguard_confirm = new ConfirmEvent(
+	`Cancel any losses from pursuit after this battle (cannot be undone)`,
+	false,
+	`hold the line`
+)
 
 // RU #24: New Posting
 P.new_posting = {
@@ -6399,7 +6978,7 @@ P.exhausting_march = script(`
 `)
 
 P.exhausting_march_confirm = new ConfirmEvent(
-	[ "Confirm event play? (cannot be undone)" ],
+	"Confirm event play? (cannot be undone)",
 	false,
 	"draw the French into devastated fields"
 )
@@ -6428,7 +7007,7 @@ P.unexpected_retreat = script(`
 `)
 
 P.unexpected_retreat_confirm = new ConfirmEvent(
-	[ `Confirm event play?` ],
+	`Confirm event play?`,
 	true,
 	`make the Austrians run away`
 )
@@ -6451,8 +7030,192 @@ P.unexpected_retreat_resolve = {
 	}
 }
 
+// RU #28: Poor Coordination
+function count_track_connections_used(player, area) {
+	return array_count(all_player_from(player, area), from => is_track_connection(from, area))
+}
+
+P.poor_coordination_ru = script(`
+	set L.count (count_track_connections_used(FRANCE, G.battle))
+	call poor_coordination_ru_confirm { reduction: 3 * L.count, count: L.count }
+	if (opponent_played_outflanking()) {
+		goto cancel_outflanking
+	}
+`)
+
+P.poor_coordination_ru_confirm = new ConfirmEvent(
+	`French combat value -{L.reduction} for {L.count} track connections used.`,
+	false,
+	`disrupt French communications`
+)
+
 // RU #29: Cavalry Screening
 P.cavalry_screening = new PlaceOrdersOfType(EVADE, 2, area => has_cavalry(A, area) || has_cossack(A, area))
+
+// RU #31: Stoic Infantry
+C.stoic_infantry = function() { return defender() === RUSSIA && has_infantry(RUSSIA, G.battle) }
+
+P.stoic_infantry = function() {
+	add_persistent_event(C_STOIC_INFANTRY, { count: 0 })
+	goto("stoic_infantry_confirm")
+}
+
+P.stoic_infantry_confirm = new ConfirmEvent(
+	`The first 2 Russian Infantry SPs to become exhausted this battle immediately rally again`,
+	false, // Added separately as it doesn't follow the template
+	`hold the line`,
+)
+
+// RU #32: The Artillery Corps
+C.the_artillery_corps = function() { return has_friendly_leader(RUSSIA, G.battle) }
+
+P.the_artillery_corps = function() {
+	goto("the_artillery_corps_confirm", { increase: is_battle_event_active(C_INFANTRY_SQUARES_FR) ? 2 : 1 })
+}
+
+P.the_artillery_corps_confirm = new ConfirmEvent(
+	`French losses +{L.increase}.`,
+	false,
+	`launch a cannonade`
+)
+
+// RU #33: Fortifications
+P.fortifications = script(`
+	set L.double (has_order_of_type(A, DEFEND, G.battle))
+	eval { add_persistent_event(C_FORTIFICATIONS, { double: L.double }) }
+	if (L.double) {
+		call fortifications_double_defense { area: G.battle }
+	} else {
+		call fortifications_place_defend
+	}
+	if (opponent_played_outflanking()) {
+		goto cancel_outflanking
+	}
+`)
+
+P.fortifications_double_defense = new ConfirmEvent(
+	`Doubles effect of existing Defend order at {S}.`,
+	false, // handled in caller script
+	`fiercely defend their field fortifications`
+)
+
+P.fortifications_place_defend = new PlaceOrdersOfType(DEFEND, 1, area => area === G.battle)
+
+// RU #34: Platov's Cossacks
+C.platovs_cossacks = function() { return leader_location(L_PLATOV) === G.battle }
+
+P.platovs_cossacks = new ConfirmEvent(
+	[
+		`Cossack SPs fight X1`,
+		`French combat value is decreased by the number of Cossacks present.`
+	],
+	false,
+	`fight with Platov's fierce Cossacks`
+)
+
+// RU #35: Fickle Habsburgs
+C.fickle_habsburgs = function() { return leader_location(L_SCHWARZENBERG) === G.battle }
+
+P.fickle_habsburgs = new ConfirmEvent(
+	[
+		`Losses on both sides -1`,
+		`Russia wins a tied battle.`
+	],
+	false,
+	`fight an indecisive battle against the fickle Austrians`
+)
+
+// RU #36, FR #16: Infantry Squares
+C.infantry_squares_ru = function() { return count_infantry(RUSSIA, G.battle) >= 4 }
+C.infantry_squares_fr = function() { return count_infantry(FRANCE, G.battle) + count_guard(FRANCE.battle) >= 2 }
+
+P.infantry_squares_ru = function() { goto("infantry_squares") }
+P.infantry_squares_fr = function() { goto("infantry_squares") }
+
+P.infantry_squares = new ConfirmEvent(
+	[
+		`{I}'s Cavalry SPs fight at X0.`,
+		`{I}'s first loss in this battle must be a Cavalry SP, if possible.`
+	],
+	false,
+	`organize its infantry in square formation`
+)
+
+// RU #37: Enveloping Moves
+C.enveloping_moves = function() { return attacker() === RUSSIA && has_friendly_leader(RUSSIA, G.battle) }
+
+P.enveloping_moves = new ConfirmEvent(
+	`If more Russian than French fresh SPs at the end of battle, the battle is drawn and Russia wins.`,
+	false,
+	`launch a massed assault on French positions`
+)
+
+// RU #38: Konstantine's Corps
+C.konstantines_corps = function() { return has_friendly_leader(RUSSIA, G.battle) }
+
+P.konstantines_corps = new ConfirmEvent(
+	[
+		`Up to 3 Russian Infantry fight X2.`,
+		`Russia draws a card if it wins the battle.`
+	],
+	false,
+	`commit the elite V corps`
+)
+
+// RU #39: Cavalry Charge
+C.cavalry_charge_ru = function() { return has_friendly_leader(RUSSIA, G.battle) }
+
+P.cavalry_charge_ru = new ConfirmEvent(
+	[
+		`Up to 2 Russian Cavalry fight X2.`,
+		`Russia draws a card if it wins the battle.`
+	],
+	false,
+	`launch a cavalry charge`
+)
+
+// RU #40, FR #32: Delayed Forces
+C.delayed_forces_ru = function() { return defender() === RUSSIA }
+C.delayed_forces_fr = function() { return count_connections_used(RUSSIA) > 1 }
+
+P.delayed_forces_ru = function() { goto("delayed_forces") }
+P.delayed_forces_fr = function() { goto("delayed_forces") }
+
+P.delayed_forces_ru_resolve = function() { goto("delayed_forces_resolve") }
+P.delayed_forces_fr_resolve = function() { goto("delayed_forces_resolve") }
+
+P.delayed_forces = script(`
+	call delayed_forces_confirm
+	if (opponent_played_outflanking()) {
+		goto cancel_outflanking
+	}
+`)
+
+P.delayed_forces_confirm = new ConfirmEvent(
+	`{I} designates one connection used to enter battle.`,
+	false,
+	`withdraw before {I}'s forces arrive`
+)
+
+P.delayed_forces_resolve = script(`
+	if (A === RUSSIA) {
+		goto_active FRANCE designate_connection { effect: "French forces entering across all other connections fight at X0." }
+	} else {
+		goto designate_connection { effect: "All Russian forces entering across that connection fight at X0." }
+	}
+`)
+
+// RU #41: Fierce Fighting
+C.fierce_fighting_ru = function() { return defender() === RUSSIA && has_friendly_leader(RUSSIA, G.battle) }
+
+P.fierce_fighting_ru = new ConfirmEvent(
+	[
+		`Both sides's losses +2`,
+		`No pursuit after battle.`
+	],
+	false,
+	`fiercely defend its positions`
+)
 
 // RU #42: Command Friction (must-play event)
 function areas_with_multiple_enemy_leaders(player) {
@@ -6460,13 +7223,13 @@ function areas_with_multiple_enemy_leaders(player) {
 }
 
 P.command_friction = new ConfirmEvent(
-	[ "France designates an area before either side places orders. Russia must discard a card to place orders there." ],
+	"France designates an area before either side places orders. Russia must discard a card to place orders there.",
 	true,
 	"bicker amongst themselves"
 )
 
 P.command_friction_resolve = new DesignateArea(
-	"Russia must discard a card to place orders at S$",
+	"Russia must discard a card to place orders at {S}",
 	"start a fight",
 	areas_with_multiple_enemy_leaders,
 )
@@ -6494,7 +7257,7 @@ P.exhausted_horses = script(`
 `)
 
 P.exhausted_horses_confirm_play = new ConfirmEvent(
-	[ "Confirm play? (cannot be undone)" ],
+	"Confirm play? (cannot be undone)",
 	false,
 	"make the French suffer horrible losses among the horses",
 	true
@@ -6506,24 +7269,35 @@ P.exhausted_horses_resolve = script(`
 `)
 
 P.exhausted_horses_confirm_effect = new ConfirmEvent(
-	[ "French forces have a maximum move of 1 this turn, regardless of type/orders." ],
+	"French forces have a maximum move of 1 this turn, regardless of type/orders.",
 	true,
 	"suffer horrible losses among the horses"
 )
 
 // RU #45: Poor Logistics (must-play event)
 P.poor_logistics = new ConfirmEvent(
-	[ "This turn, Russia may not use Place Depot orders." ],
+	"This turn, Russia may not use Place Depot orders.",
 	true,
 	"suffer from poor military organization"
 )
 
 // RU #46: Devastated Countryside (must-play event)
 P.devastated_countryside = new ConfirmEvent(
-	[ "The effect of Devastation markers is doubled for both sides this turn." ],
+	"The effect of Devastation markers is doubled for both sides this turn.",
 	true,
 	"scorch the land"
 )
+
+// RU #47: Treacherous Allies
+C.treacherous_allies = function() { return has_sp_in_range(RUSSIA, S_VILNA, null, 2) }
+
+P.treacherous_allies = new ConfirmEvent(
+	`France must eliminate ${format_leader(L_SCHWARZENBERG)} and all allied SPs at {S}, if present.`,
+	false,
+	`play ${format_card(C_TREACHEROUS_ALLIES)}`
+)
+
+// P.treacherous_allies_resolve: TODO
 
 // RU #48 Disorderly March
 P.disorderly_march = script(`
@@ -6535,7 +7309,7 @@ P.disorderly_march = script(`
 `)
 
 P.disorderly_march_designate = new DesignateArea(
-	"Designated S$",
+	"Designated {S}",
 	"exploit the Grande Armée's lack of discipline",
 	areas_with_enemy_orders,
 	true,
@@ -6548,7 +7322,7 @@ P.disorderly_march_resolve = script(`
 `)
 
 P.disorderly_march_confirm_effect = new ConfirmEvent(
-	[ "This turn, France must stop moving immediately after entering or exiting S$." ],
+	"This turn, France must stop moving immediately after entering or exiting {S}.",
 	true,
 	"suffer from poor march discipline"
 )
@@ -6562,10 +7336,53 @@ X.disorderly_march = {
 	}
 }
 
+// RU #50: Crumbling Cohesion
+C.crumbling_cohesion = function() { return attacker() === RUSSIA }
+
+P.crumbling_cohesion = script(`
+	call shift_initiative { in_favor_of: RUSSIA, amount: 1 }
+	goto crumbling_cohesion_confirm
+`)
+
+P.crumbling_cohesion_confirm = {
+	_begin() { L.level = initiative() === RUSSIA ? initiative_level() : 0 },
+	inactive: "make France's like miserable",
+	prompt() {
+		prompt_card(`Cossack SPs fight at X${L.level}.`)
+		button_confirm()
+	},
+	confirm() {
+		push_undo()
+		log(`Cossack SPs fight at X${L.level}.`)
+		end()
+	}
+}
+
+// RU #51: Unreliable Germans
+C.unreliable_germans = function() { return initiative() === RUSSIA }
+
+P.unreliable_germans = new ConfirmEvent(
+	[
+		`All Allied SPs fight X0.`,
+		`All French Infantry and Cavalry fight X0,5.`
+	],
+	false,
+	`reduce the morale of the Emperor's Germans`
+)
+
 // RU #52: Barclay de Tolly Resigns
 P.barclay_de_tolly_resigns = function() {
 	goto("leader_goes_home", { leader: L_DE_TOLLY, pred: leader_on_map(L_KUTUZOV) })
 }
+
+// RU #53: Aggressive Cossacks
+C.aggressive_cossacks = function() { return initiative() === RUSSIA }
+
+P.aggressive_cossacks = new ConfirmEvent(
+	`Cossack SPs fight X2.`,
+	false,
+	`pursue aggressive Cossack tactics`
+)
 
 // FR #1, FR #2: Hard Marching
 P.hard_marching = script(`
@@ -6576,8 +7393,8 @@ P.hard_marching = script(`
 
 P.hard_marching_confirm = new ConfirmEvent(
 	[
-		{ prompt: `1 SP in each force using Forced March orders is exhausted.` },
-		{ prompt: `This turn, all French forces using Forced March orders fight at X1 instead of X0,5.`, log_text: `All French forces using Forced March orders fight X1.`}
+		`1 SP in each force using Forced March orders is exhausted.`,
+		`This turn, all French forces using Forced March orders fight at X1 instead of X0,5.`
 	],
 	false, // Already updated in receive_free_order
 	"demonstrate its military prowess"
@@ -6608,7 +7425,7 @@ P.war_weariness = script(`
 // FR #4: Holy Mother Russia
 P.holy_mother_russia_fr = new DesignateArea(
 	"exploit the pressure on the Russian leadership",
-	`France +1 VP for each Russian force leaving S$ using Forced March, March or Evade orders.`,
+	`France +1 VP for each Russian force leaving {S} using Forced March, March or Evade orders.`,
 	all_key_cities,
 	true
 )
@@ -6635,7 +7452,7 @@ P.polish_support = script(`
 // FR #7: Unsuccessful Disengagement
 P.may_play_unsuccessful_disengagement = new MayPlayEvent(
 	C_UNSUCCESSFUL_DISENGAGEMENT,
-	`to cancel all Evade orders at S$`,
+	`to cancel all Evade orders at {S}`,
 )
 
 P.unsuccessful_disengagement = script(`
@@ -6650,7 +7467,7 @@ P.unsuccessful_disengagement = script(`
 `)
 
 P.unsuccessful_disengagement_confirm = new ConfirmEvent(
-	[ `Confirm cancelling all Evade orders at S$?` ],
+	`Confirm cancelling all Evade orders at {S}?`,
 	false, // We set it as persistent separately as it doesn't follow the template.
 	`to catch up with the evading Russians`,
 	true
@@ -6665,7 +7482,7 @@ C.infighting_and_intrigue = function() { return has_any_leader(RUSSIA) }
 
 P.infighting_and_intrigue = new DesignateArea(
 	"try to make the Russians give battle",
-	`Russian leaders in S$ may only execute Forced March or March orders if they move to a French-occupied area.`,
+	`Russian leaders in {S} may only execute Forced March or March orders if they move to a French-occupied area.`,
 	areas_with_enemy_leaders,
 	true
 )
@@ -6685,11 +7502,97 @@ P.fast_marching = new ConfirmEvent(
 	"demonstrate impressive marching speed"
 )
 
+// FR #11: Grand Battery
+function grand_battery_increase() {
+	return attacker() === FRANCE ? 2 : 1
+}
+
+C.grand_battery = function() { return leader_location(L_NAPOLEON) === G.battle }
+
+P.grand_battery = function() {
+	goto("grand_battery_confirm", { increase: grand_battery_increase() })
+}
+
+P.grand_battery_confirm = new ConfirmEvent(
+	[
+		`Russian losses are increased by {L.increase}.`,
+		{
+			pred() { return is_battle_event_active(C_INFANTRY_SQUARES_RU) },
+			msg: `Russian losses are increased by an additional 1 (${format_card(C_INFANTRY_SQUARES_RU)} was played).`
+		}
+	],
+	false,
+	`launch a cannonade`
+)
+
+// FR #12: Cavalry Charge
+C.cavalry_charge_fr = function() { return leader_location(L_MURAT) === G.battle }
+
+P.cavalry_charge_fr = new ConfirmEvent(
+	`Up to 2 French Cavalry SPs fight at X3.`,
+	false,
+	`launch a cavalry charge under ${format_leader(L_MURAT)}`
+)
+
 // FR #13: Murat's Cavalry
+C.murats_cavalry = function() { return leader_location(L_MURAT) === G.battle }
+
 X.murats_cavalry = {
 	apply(cavalry_count) {
 		if (G.pursuit)
 			return 2 * cavalry_count
+	}
+}
+
+// TO CHECK: is Murat's leader ability doubled as well?
+P.murats_cavalry = new ConfirmEvent(
+	[
+		`Up to 2 French Cavalry SPs fight at X2.`,
+		`1 Cavalry SP is exhausted after battle.`,
+		`If France wins the battle, French Cavalry SPs count X2 for the pursuit.`
+	],
+	false,
+	`launch an aggressive cavalry charge under ${format_leader(L_MURAT)}`
+)
+
+// FR #14: Skillfull Maneuvers
+C.skillfull_maneuvers = function() { return attacker() === FRANCE && count_connections_used(FRANCE, G.battle) > 1 }
+
+P.skillfull_maneuvers = {
+	prompt() {
+		if (!L.selection) {
+			prompt_card(`Choose an effect to play for.`)
+			button("remove_defend_order", has_order_of_type(RUSSIA, DEFEND, G.battle))
+			button("cancel_river_effect", player_forces(FRANCE).some(force => force.river_crossing))
+			button_pass()
+		} else {
+			let suffix = L.selection === "defend" ? "a defend order" : "a river"
+			prompt_card(`You chose to cancel the effect of ${suffix}.`)
+			button_confirm()
+		}
+	},
+	remove_defend_order() {
+		clear_undo()
+		const order = orders_at_area(RUSSIA, G.battle).find(order => order_type(order) === DEFEND)
+		remove_order(order)
+		log("Removed")
+		logi("Defend order")
+		L.selection = "defend"
+	},
+	cancel_river_effect() {
+		push_undo()
+		L.selection = "river"
+		log(`Cancelled the effect of a River.`)
+	},
+	_undo(_) { G.log.pop() },
+	confirm() {
+		push_undo()
+		add_persistent_event(C_SKILLFULL_MANEUVERS, { cancels: L.selection })
+		end()
+	},
+	pass() {
+		push_undo()
+		end()
 	}
 }
 
@@ -6714,6 +7617,8 @@ P.peace_offer_adjust_vp = function() {
 		end()
 	}
 }
+
+// FR #16: Infantry Squares -- see RU #36: Infantry Squares
 
 // FR #17: Davout Takes Command
 function french_controlled_areas() {
@@ -6756,9 +7661,39 @@ P.event_corps_arrival = {
 	}
 }
 
+// FR #21: Confusing Orders
+C.confusing_orders = function() { return leader_location(L_KUTUZOV) === G.battle }
+
+P.confusing_orders = {
+	_begin() {
+		log("Cancelled")
+		L.count = Math.min(2, G.played_cards[RUSSIA].length)
+		if (L.count === 0)
+			end()
+	},
+	inactive: `counter confused Russian strategies`,
+	prompt() {
+		prompt_card(`Select Russian battle events to cancel (${L.count} remaining).`)
+		G.played_cards[RUSSIA].forEach(action_card)
+		button_done()
+	},
+	card(card) {
+		push_undo()
+		set_delete(G.played_cards[RUSSIA], card)
+		remove_battle_event(card)
+		logi(format_card(card))
+		if (--L.count === 0)
+			end()
+	},
+	done() {
+		push_undo()
+		end()
+	}
+}
+
 // FR #22: Poor Communications
 P.poor_communications = new ConfirmEvent(
-	[ "Russia designates a French order to remove at the end of the Place Orders phase." ],
+	"Russia designates a French order to remove at the end of the Place Orders phase.",
 	true,
 	"lose messages to the wind"
 )
@@ -6766,12 +7701,12 @@ P.poor_communications = new ConfirmEvent(
 P.poor_communications_resolve = script(`
 	call poor_communications_designate
 	if (L.$ > -1) {
-		call poor_communications_remove { area: L.$ }
+		goto poor_communications_remove { area: L.$ }
 	}
 `)
 
 P.poor_communications_designate = new DesignateArea(
-	"Designated a random French order from S$.",
+	"Designated a random French order from {S}.",
 	"designate a placed French order to remove",
 	areas_with_enemy_orders,
 	false,
@@ -6786,6 +7721,20 @@ P.poor_communications_remove = function() {
 	log_only(FRANCE, format_ii(format_order(random_order)))
 	end()
 }
+
+// FR #23: Poor Coordination
+C.poor_coordination_fr = function() { return count_connections_used(RUSSIA, G.battle) > 1 }
+
+P.poor_coordination_fr = function() {
+	const count = count_connections_used(RUSSIA, G.battle)
+	goto("poor_coordination_fr_confirm", { reduction: 2 * count, count })
+}
+
+P.poor_coordination_fr_confirm = new ConfirmEvent(
+	`Reduced Russian combat value by {L.reduction} for {L.count} connections used.`,
+	false,
+	`outperform the poorly coordinated Russian forces`
+)
 
 // FR #24: Jérôme Goes Home
 P.jerome_goes_home = function() {
@@ -6898,6 +7847,125 @@ P.good_leadership_relocate = {
 	}
 }
 
+// FR #26: Combined Arms
+C.combined_arms = function() { return has_friendly_leader(FRANCE, G.battle) }
+
+P.combined_arms = new ConfirmEvent(
+	[
+		`Up to 1 Cavalry and 3 Infantry SPs fight X2.`,
+		{
+			pred() { return is_battle_event_active(C_INFANTRY_SQUARES_RU) },
+			msg: `Cancels the effect of ${format_card(C_INFANTRY_SQUARES_RU)}`
+		}
+	],
+	false,
+	`organize a combined assault on Russian positions`
+)
+
+// FR #27: Confusions & Delays
+C.confusions_and_delays = function() { return defender() === FRANCE }
+
+P.confusions_and_delays = new ConfirmEvent(
+	[
+		`French losses -2, and Russian losses -1.`,
+		`The battle is tied.`,
+		`France must retreat.`
+	],
+	false,
+	`escape in good order`
+)
+
+// FR #28: Saint-Cyr's VI Corps
+C.saint_cyrs_vi_corps = function() { return defender() === FRANCE }
+
+P.saint_cyrs_vi_corps = script(`
+	call saint_cyrs_vi_corps_place
+	goto saint_cyrs_vi_corps_confirm
+`)
+
+P.saint_cyrs_vi_corps_place = new PlaceOrdersOfType(DEFEND, 1, area => area === G.battle)
+
+P.saint_cyrs_vi_corps_confirm = new ConfirmEvent(
+	`The combat value of up to 2 Infantry SPs is doubled.`,
+	false,
+	`mount a brave defense`
+)
+
+// FR #29: Eblé Pontoneers
+C.ebles_pontoneers = function() { return has_friendly_leader(FRANCE, G.battle) }
+
+P.ebles_pontoneers = new ConfirmEvent(
+	`No penalties for attacking across a river.`,
+	false,
+	`use its capable Engineer Corps`
+)
+
+// FR #30: Stubborn Rearguard -- see RU #23: Stubborn Rearguard
+
+// FR #31: The Imperial Guard
+C.the_imperial_guard = function() { return leader_location(L_NAPOLEON) === G.battle }
+
+P.the_imperial_guard = new ConfirmEvent(
+	[
+		`All Imperial Guard SPs fight at X3 instead of X1,5.`,
+		`If Russia wins the battle, France must discard a card and lose 2 VP.`
+	],
+	false,
+	`commit the Imperial Guard`
+)
+
+// FR #32: Delayed Forces -- see RU #40: Delayed Forces
+
+// FR #33: Napoléon's Marshals
+C.napoleons_marshals = function() { return has_friendly_leader(FRANCE, G.battle) }
+
+P.napoleons_marshals = new ConfirmEvent(
+	[
+		`Rally 1 exhausted SP before determining losses.`,
+		`Draw a card to your hand if you win the battle.`
+	],
+	false,
+	`rely on its energetic marshals`
+)
+
+// FR #34: Fierce Fighting
+C.fierce_fighting_fr = function() { return has_friendly_leader(FRANCE, G.battle) }
+
+P.fierce_fighting_fr = function() { goto("fierce_fighting_fr_confirm", { area: G.battle }) }
+
+P.fierce_fighting_fr_confirm = new ConfirmEvent(
+	[
+		`Increase French losses by 1, and Russian losses by 2.`,
+		{
+			pred() { return has_friendly_leader(RUSSIA, G.battle) },
+			msg: `Russia must eliminate a leader at {S}.`
+		}
+	],
+	false,
+	`inflict massive casualties on the Russians`
+)
+
+// FR #35: Ney's III Corps
+C.neys_iii_corps = function() { return has_friendly_leader(FRANCE, G.battle) }
+
+P.neys_iii_corps = new ConfirmEvent(
+	[
+		`Up to 3 French Infantry SPs fight at X2.`,
+		`Rally one exhausted SP after battle.`
+	],
+	false,
+	`commit Ney's III Corps`
+)
+
+// FR #36: Eugène's IV Corps
+C.eugenes_iv_corps = function() { return leader_location(L_DE_BEAUHARNAIS) === G.battle }
+
+P.eugenes_iv_corps = new ConfirmEvent(
+	`Up to 3 French Infantry SPs fight at X2.`,
+	false,
+	`commit the Italian IV Corps`
+)
+
 // FR #37: Poniatowski's V Corps
 function count_exhausted_moving_infantry() {
 	let count = 0
@@ -6920,6 +7988,15 @@ P.poniatowskis_v_corps = script(`
 		decr L.count
 	}
 `)
+
+// FR #38: Inferior Gunpowder
+C.inferior_gunpowder = function() { return defender() === FRANCE }
+
+P.inferior_gunpowder = new ConfirmEvent(
+	`Up to 8 Russian Infantry SPs fight at X0,5.`,
+	false,
+	`benefit from poor Russian training`
+)
 
 // FR #39: Chaos in the Rear Areas
 P.chaos_in_the_rear_areas = function() {
@@ -6978,7 +8055,7 @@ P.remove_all_unoccupied_depots = {
 }
 
 P.vulnerable_supply_lines_no_effect = new ConfirmEvent(
-	[ "No effect." ],
+	"No effect.",
 	false,
 	"face strained supply lines"
 )
@@ -7005,7 +8082,7 @@ P.extreme_weather_fr = new ConfirmEvent(
 
 // FR #43: Logistics Collapse
 P.logistics_collapse = new ConfirmEvent(
-	[ "For the rest of the game, France must discard a card to use a Place Depot order." ],
+	"For the rest of the game, France must discard a card to use a Place Depot order.",
 	true,
 	"face complete logistical collapse",
 )
@@ -7032,10 +8109,24 @@ P.energetic_leadership = script(`
 `)
 
 P.energetic_leadership_confirm = new ConfirmEvent(
-	[ "France resolves all O$ orders first this turn." ],
+	"France resolves all {O} orders first this turn.",
 	false,
 	"narrowly escape the Russians"
 )
+
+// FR #47: Inferior Musketry
+C.inferior_musketry = function() { return defender() === FRANCE }
+
+P.inferior_musketry = new ConfirmEvent(
+	`French losses -1.`,
+	false,
+	`escape from the poorly equipped Russians`
+)
+
+// FR #48: Napoléon Returns to Paris
+P.napoleon_returns_to_paris = function() {
+	goto("leader_goes_home", { leader: L_NAPOLEON })
+}
 
 // FR #49: Tough Rearguard
 P.may_play_tough_rearguard = new MayPlayEvent(
@@ -7057,13 +8148,53 @@ P.tough_rearguard_resolve = function() {
 	goto("exhaust_sp", { area: L.area })
 }
 
+// FR #50: Courage of Desperation
+C.courage_of_desperation = function() { return initiative() === RUSSIA }
+
+P.courage_of_desperation = script(`
+	call rally_sp { area: G.battle }
+	goto courage_of_desperation_confirm
+`)
+
+P.courage_of_desperation_confirm = new ConfirmEvent(
+	`Up to 4 French exhausted SPs fight at X1.`,
+	false,
+	`attempt a desperate defense`
+)
+
+// FR #51: The Old Guard
+C.the_old_guard = function() { return has_guard(FRANCE, G.battle) }
+
+P.the_old_guard = script(`
+	call the_old_guard_confirm
+	if (opponent_played_outflanking()) {
+		goto cancel_outflanking
+	}
+`)
+
+P.the_old_guard_confirm = new ConfirmEvent(
+	[
+		`Imperial Guard SPs fight at X2.`,
+		`French losses -1.`
+	],
+	false,
+	`commit the powerful Old Guard`
+)
+
+// FR #52: Ney's Escape
+P.neys_escape = new ConfirmEvent(
+	`Regardless of who wins, France must retreat to ANY adjacent area without Russian SPs.`,
+	false,
+	`find a way around the Russians`
+)
+
 // FR #53: Lethargic Pursuit
 function areas_with_enemy_sps(player) {
 	return areas_with_sps(opponent(player))
 }
 
 P.lethargic_pursuit = new DesignateArea(
-	`This turn, Russian forces starting at S$ may not move to French-occupied areas.`,
+	`This turn, Russian forces starting at {S} may not move to French-occupied areas.`,
 	"exploit Kutuzov's lethargy",
 	areas_with_enemy_sps,
 	true
@@ -7246,6 +8377,35 @@ function retreat_destinations(player, area, among = get_all_adjacent(area), igno
 		return (ignore_enemy_sps || !has_enemy_sp(player, dest))
 		&& (phase() === PHASE_BATTLES_PHASE || !has_battle(area) || !has_enemy_used_connection(player, area, dest))
 	})
+}
+
+// Check if we have an SP within a certain range of a specific area.
+function has_sp_in_range(player, area, types, range = 1) {
+	types ??= ALL_SP_TYPES
+	if (types.some(type => has_sp_of_type(player, type, area)))
+		return true
+	let queue = [ area ]
+	let distance = []
+	map_set(distance, area, 0)
+
+	while (queue.length > 0) {
+		const current = queue.shift()
+
+		if (map_get(distance, current) > range)
+			return false
+
+		if (types.some(type => has_sp_of_type(player, type, current)))
+			return true
+
+		get_all_adjacent(area)?.forEach(adj => {
+			if (!map_has(distance, adj)) {
+				map_set(distance, adj, map_get(distance, current) + 1)
+				queue.push(adj)
+			}
+		})
+	}
+
+	return false
 }
 
 // === PROMPT/LOG HELPERS ===
@@ -8463,13 +9623,6 @@ function map_set(map, key, value) {
 		}
 	}
 	array_insert_pair(map, a<<1, key, value)
-}
-
-function map_increment(map, key, amount = 1) {
-	if (!map_has(map, key))
-		map_set(map, key, amount)
-	else
-		map_set(map, key, map_get(map, key) + amount)
 }
 
 function map_delete(map, key) {
