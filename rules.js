@@ -1421,17 +1421,17 @@ function find_connection_other(id, area) {
 
 /* DICE */
 function roll_battle_die(player) {
-	player === RUSSIA ? roll_russian_battle_die() : roll_french_battle_die()
+	return player === RUSSIA ? roll_russian_battle_die() : roll_french_battle_die()
 }
 
-function roll_russia_battle_die() {
+function roll_russian_battle_die() {
 	if (seniormost_leader(RUSSIA, G.current_battle) === L_KUTUZOV) {
 		log(`${format_leader(L_KUTUZOV)}: Roll is automatically a 1.`)
 		return 1
 	}
 	const roll = roll_d6()
 	log_battle_roll(roll, RUSSIA)
-	if (roll === RU_DEFENDING_ONLY_1 && !is_current_battle_defender(RUSSIA)) {
+	if (roll === RU_DEFENDING_ONLY_1 && defender() !== RUSSIA) {
 		log(`No effect: Russia is not defending.`)
 		return 0
 	}
@@ -5321,9 +5321,9 @@ P.battle = script(`
 	call play_battle_events
 	call reveal_defend_orders
 	call calculate_combat_value
+	call roll_battle_die
+	call check_battle_table
 	finish "WIP" "fuzz test"
-	call_simul roll_battle_die
-	call determine_losses
 	call_simul assign_battle_losses
 	if (any_end_battle_events()) {
 		call end_battle_events
@@ -5571,7 +5571,7 @@ P.calculate_combat_value = function() {
 			apply_event(event)
 	}
 
-	for_each_player(player => L.combat_value[player] = Math.max(0, L.combat_value[player]))
+	for_each_player(player => L.combat_value[player] = Math.floor(Math.max(0, L.combat_value[player])))
 
 	attacker_data().combat_value = L.combat_value[L.attacker]
 	defender_data().combat_value = L.combat_value[L.defender]
@@ -5700,6 +5700,91 @@ function limited_event_modifier(type, fallback = 1) {
 }
 
 /* ROLL BATTLE DIE */
+// NOTE: Testing automatic resolution for expediency.
+function modify_battle_roll(player, roll) {
+	var modifier = 0
+	const seniormost = seniormost_leader(player, G.battle)
+	switch (seniormost) {
+	case L_ALEXANDER: modifier = -1; break
+	case L_BAGRATION:
+		if (defender() === RUSSIA)
+			modifier = 1
+		break
+	case L_NAPOLEON: modifier = 1; break
+	case L_JEROME: modifier = -1; break
+	case L_DAVOUT: modifier = 1; break
+	}
+	if (modifier !== 0)
+		logi(`${format_leader(seniormost)}: ${modifier > 0 ? "+" : ""}${modifier} to the roll.`)
+	return roll + modifier
+}
+
+P.roll_battle_die = function() {
+	for_each_player(player => {
+		var roll = roll_battle_die(player)
+		player_battle_data(player).combat_value += Math.floor(modify_battle_roll(player, roll))
+		player_battle_data(player).combat_value = Math.max(0, player_battle_data(player).combat_value)
+	})
+	log()
+	for_each_player(player => log(`${possessive(player)} combat value: ${player_battle_data(player).combat_value}`))
+	log()
+	end()
+}
+
+/* DETERMINE LOSSES */
+const BATTLE_LOSS_AFFECTING_EVENTS = array_sort([
+	C_FIGHTING_WITHDRAWAL, C_UNINSPIRED_TACTICS, C_THE_ARTILLERY_CORPS,
+	C_FICKLE_HABSBURGS, C_FIERCE_FIGHTING_RU,
+	C_UNSUCCESSFUL_DISENGAGEMENT, C_GRAND_BATTERY, C_CONFUSIONS_AND_DELAYS,
+	C_FIERCE_FIGHTING_FR, C_INFERIOR_MUSKETRY
+])
+
+function check_battle_table(player) {
+	const cv = player_battle_data(player).combat_value
+	if (cv > 34)
+		return 8
+	return BATTLE_TABLE.find(row => row.min <= cv && row.max >= cv).hits
+}
+
+function adjust_losses(russia, france) {
+	L.losses[RUSSIA] += russia
+	L.losses[FRANCE] += france
+}
+
+P.check_battle_table = function() {
+	L.attacker = attacker()
+	L.defender = defender()
+	L.losses = new_array_fill(ROLES.length, player => check_battle_table(opponent(player)))
+
+	if (is_fortress_town(G.battle) && (has_infantry(L.defender, G.battle) || has_guard(L.defender, G.battle)))
+		++L.losses[L.attacker]
+
+	if (has_defend_order())
+		L.losses[L.defender] -= can_apply_event(C_FORTIFICATIONS) ? 2 : 1
+
+	if (G.battle === S_RIGA && L.defender === RUSSIA)
+		--L.losses[L.defender]
+
+	for (let event of BATTLE_LOSS_AFFECTING_EVENTS) {
+		if (can_apply_event(event))
+			apply_event(event)
+	}
+
+	for_each_player(player => {
+		log(`${ROLES[player]} suffered ${L.losses[player]} losses.`)
+		// TODO: More informative logging...
+		player_battle_data(player).losses = L.losses[player]
+	})
+
+	log()
+	end()
+}
+
+/* ASSIGN LOSSES */
+P.assign_battle_losses = script(`
+	eval { fork() }
+	// ... TODO
+`)
 
 /* PURSUIT */
 function pursuit_cavalry(player) {
@@ -6707,6 +6792,7 @@ P.indecision_cancel_the_imperial_guard = {
 
 // RU #8: Fighting Withdrawal
 C.fighting_withdrawal = function() { return defender() === RUSSIA }
+E.fighting_withdrawal = function() { adjust_losses(-2, -2) }
 
 P.fighting_withdrawal = new ConfirmEvent(
 	[
@@ -6719,6 +6805,7 @@ P.fighting_withdrawal = new ConfirmEvent(
 
 // RU #9: Uninspired Tactics
 C.uninspired_tactics = function() { return defender() === RUSSIA && (is_fortress_town(G.battle) || has_defend_order()) }
+E.uninspired_tactics = function() { adjust_losses(0, 1) }
 
 P.uninspired_tactics = new ConfirmEvent(
 	`French losses +1.`,
@@ -7333,6 +7420,12 @@ P.stoic_infantry_confirm = new ConfirmEvent(
 
 // RU #32: The Artillery Corps
 C.the_artillery_corps = function() { return has_friendly_leader(RUSSIA, G.battle) }
+E.the_artillery_corps = function() {
+	var increase = 1
+	if (does_battle_event_have_effect(C_INFANTRY_SQUARES_FR))
+		increase = 2
+	adjust_losses(0, increase)
+}
 
 P.the_artillery_corps = function() {
 	goto("the_artillery_corps_confirm", { increase: is_battle_event_active(C_INFANTRY_SQUARES_FR) ? 2 : 1 })
@@ -7383,6 +7476,7 @@ P.platovs_cossacks = new ConfirmEvent(
 
 // RU #35: Fickle Habsburgs
 C.fickle_habsburgs = function() { return leader_location(L_SCHWARZENBERG) === G.battle }
+E.fickle_habsburgs = function() { adjust_losses(-1, -1) }
 
 P.fickle_habsburgs = new ConfirmEvent(
 	[
@@ -7483,6 +7577,7 @@ P.delayed_forces_resolve = script(`
 
 // RU #41: Fierce Fighting
 C.fierce_fighting_ru = function() { return defender() === RUSSIA && has_friendly_leader(RUSSIA, G.battle) }
+E.fierce_fighting_ru = function() { adjust_losses(2, 2) }
 
 P.fierce_fighting_ru = new ConfirmEvent(
 	[
@@ -7739,6 +7834,8 @@ P.polish_support = script(`
 `)
 
 // FR #7: Unsuccessful Disengagement
+E.unsuccessful_disengagement = function() { adjust_losses(-1, -1) }
+
 P.may_play_unsuccessful_disengagement = new MayPlayEvent(
 	C_UNSUCCESSFUL_DISENGAGEMENT,
 	`to cancel all Evade orders at {S}`,
@@ -7797,6 +7894,13 @@ function grand_battery_increase() {
 }
 
 C.grand_battery = function() { return leader_location(L_NAPOLEON) === G.battle }
+E.grand_battery = function() {
+	var increase = grand_battery_increase()
+	if (does_battle_event_have_effect(C_INFANTRY_SQUARES_RU))
+		++increase
+	adjust_losses(0, increase)
+}
+
 
 P.grand_battery = function() {
 	goto("grand_battery_confirm", { increase: grand_battery_increase() })
@@ -8152,6 +8256,7 @@ P.combined_arms = new ConfirmEvent(
 
 // FR #27: Confusions & Delays
 C.confusions_and_delays = function() { return defender() === FRANCE }
+E.confusions_and_delays = function() { adjust_losses(-1, -2) }
 
 P.confusions_and_delays = new ConfirmEvent(
 	[
@@ -8218,6 +8323,7 @@ P.napoleons_marshals = new ConfirmEvent(
 
 // FR #34: Fierce Fighting
 C.fierce_fighting_fr = function() { return has_friendly_leader(FRANCE, G.battle) }
+E.fierce_fighting_fr = function() { adjust_losses(2, 1) }
 
 P.fierce_fighting_fr = function() { goto("fierce_fighting_fr_confirm", { area: G.battle }) }
 
@@ -8404,6 +8510,7 @@ P.energetic_leadership_confirm = new ConfirmEvent(
 
 // FR #47: Inferior Musketry
 C.inferior_musketry = function() { return defender() === FRANCE }
+E.inferior_musketry = function() { adjust_losses(0, -1) }
 
 P.inferior_musketry = new ConfirmEvent(
 	`French losses -1.`,
@@ -8855,6 +8962,10 @@ function opponent(player) {
 	return 1 - player
 }
 
+function roll_d6() {
+	return random(6) + 1
+}
+
 function random(range) {
 	// An MLCG using integer arithmetic with doubles.
 	// https://www.ams.org/journals/mcom/1999-68-225/S0025-5718-99-00996-5/S0025-5718-99-00996-5.pdf
@@ -9103,7 +9214,17 @@ function fork() {
 		return new_L
 	})
 	G.undo = [[], []]
-	if (R !== null) {
+	const save_R = R
+	if (Array.isArray(P[G.state])) { // i.e. is a script
+		for (let ix = 0; ix < ROLES.length; ++ix) {
+			R = ix
+			L = G.L[ix]
+			A = L.A
+			_run()
+		}
+	}
+	R = save_R
+	if (is_multi_active() && R !== null) {
 		L = G.L[R]
 		A = L.A
 	}
