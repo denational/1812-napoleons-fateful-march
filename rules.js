@@ -809,6 +809,12 @@ function eliminate_leader(leader) {
 	decrease_vp(leader_faction(leader), leader_vp(leader))
 }
 
+function undo_eliminate_leader(leader, to = G.battle) {
+	move_leader(leader, to)
+	increase_vp(leader_faction(leader), leader_vp(leader), true)
+	G.temp_log[A].pop()
+}
+
 function could_relocate(leader, supply, area) {
 	const player = leader_faction(leader)
 	if (
@@ -957,10 +963,18 @@ function add_sp(player, area, type, num = 1, strength = FULL_STRENGTH, from = de
 	set_sp(player, area, type, num + count_sps_of_entry(player, area, type, strength, from, moving), strength, from, moving)
 }
 
+function add_sp_entry(entry, num = 1) {
+	add_sp(sp_player(entry), sp_area(entry), sp_type(entry), num, sp_strength(entry), sp_from(entry), sp_moving(entry))
+}
+
 function remove_sp(player, area, type, num = 1, strength = FULL_STRENGTH, from = default_from(area), moving = 0) {
 	const count = count_sps_of_entry(player, area, type, strength, from, moving)
 	assert(count >= num, `Attempting to remove ${num} ${possessive(player)} ${sp_type_name(type)} when only ${count} are present.`)
 	set_sp(player, area, type, count - num, strength, from, moving)
+}
+
+function remove_sp_entry(entry, num = 1) {
+	remove_sp(sp_player(entry), sp_area(entry), sp_type(entry), num, sp_strength(entry), sp_from(entry), sp_moving(entry))
 }
 
 function move_sp(player, a, b, type, num = 1, strength = FULL_STRENGTH, from = default_from(a), moving = 1) {
@@ -969,16 +983,6 @@ function move_sp(player, a, b, type, num = 1, strength = FULL_STRENGTH, from = d
 		add_sp(player, b, type, num, move_strength(), a, moving)
 	else
 		add_sp(player, b, type, num, strength, default_from(b), moving)
-}
-
-function activate_sp(entry) {
-	remove_sp(sp_player(entry), sp_area(entry), sp_type(entry), sp_num(entry), sp_strength(entry), sp_from(entry), sp_moving(entry))
-	add_sp(sp_player(entry), sp_area(entry), sp_type(entry), sp_num(entry), sp_strength(entry), sp_from(entry), 1)
-}
-
-function deactivate_sp(entry) {
-	remove_sp(sp_player(entry), sp_area(entry), sp_type(entry), sp_num(entry), sp_strength(entry), sp_from(entry), sp_moving(entry))
-	add_sp(sp_player(entry), sp_area(entry), sp_type(entry), sp_num(entry), sp_strength(entry), sp_from(entry), 0)
 }
 
 function sp_type_name(type) {
@@ -1178,46 +1182,42 @@ function move_strength(player = A, mvtype = current_order_type()) {
 	return FULL_STRENGTH
 }
 
-function rally_sp(player, area, type, num = 1, strength = FULL_STRENGTH, from = default_from(area), moving = 0) {
-	assert(is_exhausted_sp_type(type), `Attempting to Rally a fresh ${possessive(player)} ${sp_type_name(type)} SP at ${area_name(area)}.`)
-
-	remove_sp(player, area, type, num, strength, from, moving)
-	add_sp(player, area, fresh_version(type), num, strength, from, moving)
+function rally_sp(e, num = 1, type = sp_type(e)) {
+	assert(is_exhausted_sp_type(type), `Attempting to Rally a fresh SP at ${area_name(sp_area(e))}.`)
+	remove_sp_entry(e, num)
+	add_sp(sp_player(e), sp_area(e), fresh_version(type), num, sp_strength(e), sp_from(e), sp_moving(e))
 }
 
-function rally_sp_entry(entry, num = 1) {
-	rally_sp(sp_player(entry), sp_area(entry), sp_type(entry), num, sp_strength(entry), sp_from(entry), sp_moving(entry))
+function undo_rally_sp(e, num = 1) {
+	exhaust_sp(pack_sp(sp_player(e), sp_area(e), fresh_version(sp_type(e)), sp_num(e), sp_strength(e), sp_from(e), sp_moving(e)), num)
 }
 
-function exhaust_sp(player, area, type, num = 1, strength = FULL_STRENGTH, from = default_from(area), moving = 0) {
-	assert(is_fresh_sp_type(type), `Attempting to Exhaust an exhausted ${possessive(player)} ${sp_type_name(type)} SP at ${area_name(area)}.`)
-
-	remove_sp(player, area, type, num, strength, from, moving)
-	add_sp(player, area, exhausted_version(type), num, strength, from, moving)
+function exhaust_sp(e, num = 1, type = sp_type(e)) {
+	assert(is_fresh_sp_type(type), `Attempting to Exhaust an exhausted SP at ${area_name(sp_area(e))}.`)
+	remove_sp_entry(e, num)
+	add_sp(sp_player(e), sp_area(e), exhausted_version(type), num, sp_strength(e), sp_from(e), sp_moving(e))
 }
 
-function exhaust_sp_entry(entry, num = 1) {
-	exhaust_sp(sp_player(entry), sp_area(entry), sp_type(entry), num, sp_strength(entry), sp_from(entry), sp_moving(entry))
+function undo_exhaust_sp(e, num = 1) {
+	rally_sp(pack_sp(sp_player(e), sp_area(e), exhausted_version(sp_type(e)), sp_num(e), sp_strength(e), sp_from(e), sp_moving(e)), num)
 }
 
-function add_french_casualties(type, num) {
-	add_sp(FRANCE, FRENCH_CASUALTIES, fresh_version(type), num)
+function eliminate_sp(e, num = 1) {
+	remove_sp_entry(e, num)
+	if (sp_player(e) === FRANCE)
+		add_sp(FRANCE, FRENCH_CASUALTIES, fresh_version(sp_type(e)), num)
 }
 
-function eliminate_sp(player, area, type, num = 1, strength = FULL_STRENGTH, from = default_from(area), moving = 0) {
-	remove_sp(player, area, type, num, strength, from, moving)
-	if (player === FRANCE)
-		add_french_casualties(type, num)
-}
-
-function eliminate_sp_entry(entry, num = 1) {
-	eliminate_sp(sp_player(entry), sp_area(entry), sp_type(entry), num, sp_strength(entry), sp_from(entry), sp_moving(entry))
+function undo_eliminate_sp(e, num = 1) {
+	add_sp_entry(e, num)
+	if (sp_player(e) === FRANCE)
+		remove_sp(FRANCE, FRENCH_CASUALTIES, fresh_version(sp_type(e)), num)
 }
 
 function eliminate_all_sps(player, area) {
 	let entries = friendly_sps_at_area(player, area)
 	if (entries)
-		entries.forEach(entry => eliminate_sp_entry(entry, sp_num(entry)))
+		entries.forEach(entry => eliminate_sp(entry, sp_num(entry)))
 }
 
 function all_player_from(player, area) {
@@ -1272,13 +1272,15 @@ function shift_vp(amount) {
 	G.vp += amount
 }
 
-function increase_vp(player, amount = 1) {
-	log(`${ROLES[player]} +${amount} VP.`)
+function increase_vp(player, amount = 1, no_log = false) {
+	if (!no_log)
+		log(`${ROLES[player]} +${amount} VP.`)
 	shift_vp(player === RUSSIA ? -amount : amount)
 }
 
-function decrease_vp(player, amount) {
-	log(`${ROLES[player]} -${amount} VP.`)
+function decrease_vp(player, amount, no_log = false) {
+	if (!no_log)
+		log(`${ROLES[player]} -${amount} VP.`)
 	shift_vp(player === RUSSIA ? amount : -amount)
 }
 
@@ -1645,17 +1647,20 @@ function filter_view(role) {
 	V.orders = filter_orders(role)
 	V.enemy_orders = filter_enemy_orders(role)
 
-	V.log = filter_log(role)
+	V.log = filter_log(G.log, role)
+	V.temp_log = filter_log(G.temp_log?.[role] ?? [], role)
 	V.leaders = filter_leaders(role)
 	V.sps = filter_sps(role)
 	V.battles = filter_battles(role)
 
 	if (role === RUSSIA) {
 		V.platov_order = G.platov_order ?? -1
+		// ... TODO
 	}
 
 	if (role === FRANCE) {
 		V.superior_staff_officers_order = G.superior_staff_officers_order ?? -1
+		// ... TODO
 	}
 }
 
@@ -1683,9 +1688,9 @@ function filter_enemy_orders(role) {
 	return enemy_orders
 }
 
-function filter_log(role) {
-	if (Array.isArray(G.log)) {
-		var log = G.log.map(entry => {
+function filter_log(log, role) {
+	if (Array.isArray(log)) {
+		var filtered_log = log.map(entry => {
 			// Hidden for Russia
 			if (entry.startsWith("HR") && (role !== RUSSIA))
 				return "HR"
@@ -1701,7 +1706,7 @@ function filter_log(role) {
 			return entry
 		})
 	}
-	return log
+	return filtered_log
 }
 
 function filter_leaders(role) {
@@ -1851,11 +1856,11 @@ function sp_actions_imp(player, area, types, strength, from, moving) {
 	if (sps) {
 		for (let entry of sps) {
 			if (
-				sp_player(entry) === player
-				&& set_has(types, sp_type(entry))
-				&& sp_strength(entry) === strength
+				(player === null || sp_player(entry) === player)
+				&& (types === null || set_has(types, sp_type(entry)))
+				&& (strength === null || sp_strength(entry) === strength)
 				&& (from === null || sp_from(entry) === from)
-				&& sp_moving(entry) === moving
+				&& (moving === null || sp_moving(entry) === moving)
 			) {
 				any = true
 				action_sp_entry(entry)
@@ -1869,9 +1874,14 @@ function sp_actions_imp(player, area, types, strength, from, moving) {
 function sp_actions(player, areas, types, strength, from, moving) {
 	if (typeof types === "function")
 		types = ALL_SP_TYPES.filter(types)
-	types ??= ALL_SP_TYPES
-	strength ??= FULL_STRENGTH
-	moving = Number(moving ?? 0)
+	if (types === undefined)
+		types = ALL_SP_TYPES
+	if (strength === undefined)
+		strength = FULL_STRENGTH
+	if (moving === undefined)
+		moving = 0
+	if (moving !== null)
+		moving = Number(moving)
 
 	if (Array.isArray(areas) && areas.length !== 1) {
 		let any = false
@@ -1958,6 +1968,10 @@ function on_setup(scenario, options) {
 	G.scenario = scenario
 	G.options = object_copy(options)
 
+	// Temporary per-player log stacks in multi-active states.
+	// TODO: Check with Tor on compatibility.
+	G.temp_log = [[] , []]
+
 	// Start and end turns
 	// G.turn iterates from G.start_turn to G.end_turn in P.main.
 	G.start_turn = SCENARIO_DATA.start
@@ -1968,7 +1982,6 @@ function on_setup(scenario, options) {
 	G.initiative = SCENARIO_DATA.initiative
 
 	// Card sets.
-
 	// Each is stored as an array of length 2 and is mostly accessed by helpers.
 	G.deck = object_copy(SCENARIO_DATA.deck)
 
@@ -2859,6 +2872,66 @@ class PlaceOrdersOfType {
 	}
 }
 
+// Rally, Exhaust, and Eliminate SPs.
+class SPOperation {
+	constructor(name, action_callback, operation_callback, undo_callback, default_type) {
+		this.name = name
+		this.ac = action_callback
+		this.oc = operation_callback
+		this.uc = undo_callback
+		this.dt = default_type ?? ALL_SP_TYPES
+	}
+
+	#init(types = ALL_SP_TYPES) {
+		if (L.areas === undefined) {
+			L.areas = [ L.area ]
+			delete L.area
+		}
+		if (L.type !== undefined) {
+			L.types = [ L.type ]
+			delete L.type
+		}
+		if (L.types === undefined)
+			L.types = types
+		if (L.strength === undefined)
+			L.strength = FULL_STRENGTH
+		if (L.moving === undefined)
+			L.moving = 0
+	}
+	#suffix() {
+		return ((L.areas.length <= 5) ? " at " + area_list_or(L.areas) : "") + "."
+	}
+
+	_begin() {
+		this.#init(L.default ?? this.dt)
+	}
+	prompt() {
+		if (this.ac(A, L.areas, L.types, L.strength, L.from, L.moving)) {
+			prompt_card(`${this.name} a friendly SP${this.#suffix()}`)
+		} else {
+			prompt_card(`No friendly SPs to ${this.name}${this.#suffix()}`)
+			button_confirm()
+		}
+	}
+	sp(entry) {
+		if (is_multi_active())
+			L.entry = entry
+		push_undo()
+		this.oc(entry)
+		end()
+	}
+	_undo(new_L) {
+		if (new_L.entry !== undefined) {
+			this.uc(new_L.entry)
+			delete new_L.entry
+		}
+	}
+	confirm() {
+		push_undo()
+		end()
+	}
+}
+
 // === MAIN ===
 P.main = script(`
 	call_simul setup_hand
@@ -3135,11 +3208,13 @@ P.play_card_for_orders = {
 			L.card = card
 			commit_card(card)
 			discard_card(card)
+			log(`${format_card(card)}: +${card_ops(card)} orders`)
 		}
 	},
 	undo() {
 		uncommit_card(L.card)
 		return_from_discard(L.card)
+		G.temp_log[A].pop()
 		L.card = -1
 	},
 	confirm() {
@@ -3148,9 +3223,7 @@ P.play_card_for_orders = {
 	},
 	_end() {
 		for_each_player((player) => {
-			const card = G.additional_orders[player]
-			log(`${format_card(card)}: ${card_ops(card)} orders`)
-			if (is_dummy(card))
+			if (is_dummy(G.additional_orders[player]))
 				return_dummy(player)
 			clear_committed_cards(player)
 		})
@@ -4168,13 +4241,21 @@ function toggle_leader_moving(l) {
 }
 
 function select_sp_moving(entry) {
-	remove_sp(A, L.area, sp_type(entry), 1, sp_strength(entry), sp_from(entry), 0)
-	add_sp(A, L.area, sp_type(entry), 1, sp_strength(entry), sp_from(entry), 1)
+	activate_sp(entry, 1)
 }
 
 function unselect_sp_moving(entry) {
-	remove_sp(A, L.area, sp_type(entry), 1, sp_strength(entry), sp_from(entry), 1)
-	add_sp(A, L.area, sp_type(entry), 1, sp_strength(entry), sp_from(entry), 0)
+	deactivate_sp(entry, 1)
+}
+
+function activate_sp(entry, num = sp_num(entry)) {
+	remove_sp_entry(entry, num)
+	add_sp(sp_player(entry), sp_area(entry), sp_type(entry), num, sp_strength(entry), sp_from(entry), 1)
+}
+
+function deactivate_sp(entry, num = sp_num(entry)) {
+	remove_sp_entry(entry, num)
+	add_sp(sp_player(entry), sp_area(entry), sp_type(entry), num, sp_strength(entry), sp_from(entry), 0)
 }
 
 function mark_sp_moving(entry) {
@@ -4187,7 +4268,7 @@ function mark_sp_not_moving(entry) {
 
 function activate_all_sps(player, area) {
 	let arr = friendly_sps_at_area(player, area)?.filter(entry => !sp_moving(entry))
-	arr.forEach(activate_sp)
+	arr.forEach(entry => activate_sp(entry))
 }
 
 function any_sps_selected_to_move(area) {
@@ -4237,7 +4318,7 @@ function can_move_with_selection(action, max = maximum_sps_selectable()) {
 		&& (
 			!is_event_active(C_BAGRATIONS_RETREAT)
 			|| L.area !== leader_location(L_BAGRATION)
-			|| !!is_leader_moving(L_BAGRATION)
+			|| is_leader_moving(L_BAGRATION)
 		)
 	case EVADE_MOVE:
 		return L.count > 0 && L.count <= max && can_alexander_be_babysitted()
@@ -4487,8 +4568,10 @@ function valid_move_destinations(current, allowance) {
 P.move = {
 	prompt() {
 		if (G.move.allowance > 0) {
+			const valid_destinations = valid_move_destinations(last_moved_area(), G.move.allowance)
 			prompt(`Select destination to move (${G.move.allowance} remaining MPs).`)
-			valid_move_destinations(last_moved_area(), G.move.allowance).forEach(action_area)
+			valid_destinations.forEach(action_area)
+			// TODO: Fix bug where forces can still end movement in an illegal area.
 			button_done(G.move.path.length > 1)
 		} else {
 			prompt(`Move force: All done.`)
@@ -4771,7 +4854,7 @@ P.post_move_exhaustion = {
 	},
 	sp(entry) {
 		push_undo()
-		exhaust_sp_entry(entry)
+		exhaust_sp(entry)
 		log_card(L.event)
 		logi(`Exhausted`)
 		log_masked(A, format_ii(`1 ${sp_type_name(sp_type(entry))}`), format_ii(`1 fresh SP`))
@@ -4963,7 +5046,7 @@ P.evade_pursuit = script(`
 		if (can_apply_event(C_WELL_DISCIPLINED_RETREAT)) {
 			goto apply_event { card: C_WELL_DISCIPLINED_RETREAT }
 		} else {
-			goto exhaust_sp { area: L.area, moving: 1 }
+			goto exhaust_sp { area: L.area, strength: null, moving: 1 }
 		}
 	}
 `)
@@ -5323,8 +5406,8 @@ P.battle = script(`
 	call calculate_combat_value
 	call roll_battle_die
 	call check_battle_table
-	finish "WIP" "fuzz test"
 	call_simul assign_battle_losses
+	finish "WIP" "fuzz test"
 	if (any_end_battle_events()) {
 		call end_battle_events
 	}
@@ -5781,9 +5864,83 @@ P.check_battle_table = function() {
 }
 
 /* ASSIGN LOSSES */
+const BEFORE_ASSIGNING_LOSSES_BATTLE_EVENTS = [
+	C_NAPOLEONS_MARSHALS, C_FIERCE_FIGHTING_FR //, C_INFANTRY_SQUARES_RU, C_INFANTRY_SQUARES_FR
+]
+
+// function would_have_fresh_sp(player) {} -- TODO
+
+// NOTE: This script runs forked (called with call_simul in P.battle).
 P.assign_battle_losses = script(`
-	eval { fork() }
-	// ... TODO
+	for L.card in BEFORE_ASSIGNING_LOSSES_BATTLE_EVENTS {
+		if (can_apply_event(L.card)) {
+			call apply_event { card: L.card }
+		}
+	}
+	// NOTE: This has to be a call. (since this script runs forked)
+	call assign_losses
+`)
+
+// TODO: Handle case of finding whether opponent would eliminate.
+P.assign_losses = script(`
+	set L.count 0
+	set L.cavalry_loss false
+	set L.losses (player_battle_data(A).losses)
+	while (has_friendly_sp(A, G.battle) && L.losses > L.count) {
+		if (!has_fresh_sp(A, G.battle)) {
+			call eliminate_all_sps { area: G.battle }
+		} else {
+			if (L.count % 3 === 2 && has_sp_of_type(A, FRESH_CAVALRY, G.battle) && !L.cavalry_loss) {
+				call assign_exhaust_or_eliminate { count: L.count, cavalry: 1 }
+			} else {
+				call assign_exhaust_or_eliminate { count: L.count }
+			}
+		}
+		incr L.count
+	}
+	if (!has_fresh_sp(A, G.battle)) {
+		call eliminate_all_sps { area: G.battle }
+	}
+	if (!has_friendly_sp(A, G.battle) && has_friendly_leader(A, G.battle)) {
+		call eliminate_leader { area: G.battle }
+	}
+	goto assign_losses_done
+`)
+
+P.assign_exhaust_or_eliminate = function() {
+	// L.count, L.type?
+ 	let types
+	if (L.cavalry)
+		types = [ FRESH_CAVALRY ]
+	else
+		types = FRESH_SP_TYPES
+
+	if (L.count % 2 === 0)
+		goto("exhaust_sp", { area: G.battle, types, strength: null, from: null, moving: null })
+	else
+		goto("eliminate_sp", { area: G.battle, types, strength: null, from: null, moving: null })
+}
+
+P.assign_losses_done = {
+	prompt() {
+		prompt(`Assign losses: All done.`)
+		button_done()
+	},
+	done() {
+		clear_undo()
+		end()
+	}
+}
+
+/* BATTLE END EVENTS */
+const END_BATTLE_EVENTS = array_sort([ C_STOIC_INFANTRY, C_MURATS_CAVALRY, C_NEYS_III_CORPS ])
+
+P.end_battle_events = script(`
+	for L.card in END_BATTLE_EVENTS {
+		if (can_apply_event(L.card)) {
+			call_active (card_owner(L.card)) apply_event { card: L.card }
+		}
+	}
 `)
 
 /* PURSUIT */
@@ -5956,13 +6113,13 @@ function could_attrition_eliminate(player, areas, types = EXHAUSTED_SP_TYPES, st
 }
 
 function attrition_exhaust_entry(entry) {
-	exhaust_sp_entry(entry)
+	exhaust_sp(entry)
 	--G.attrition.losses_remaining
 	map_incr(G.attrition.previously_exhausted, sp_type(entry))
 }
 
 function attrition_eliminate_entry(entry) {
-	eliminate_sp_entry(entry)
+	eliminate_sp(entry)
 	if (++L.count === 2 || count_sps_of_types(A, L.areas, L.types.filter(is_exhausted_sp_type), sp_strength(entry), null, sp_moving(entry)) === 0) {
 		L.count = 0
 		--G.attrition.losses_remaining
@@ -5992,9 +6149,12 @@ P.assign_attrition_losses = {
 			L.areas = [ L.areas ]
 		if (typeof L.types === "number")
 			L.types = [ L.types ]
-		L.types ??= ALL_SP_TYPES
-		L.strength ??= FULL_STRENGTH
-		L.moving ??= 0
+		if (L.types === undefined)
+			L.types = ALL_SP_TYPES
+		if (L.strength === undefined)
+			L.strength = FULL_STRENGTH
+		if (L.moving === undefined)
+			L.moving = 0
 
 		// Number of SPs affected by the CURRENT attrition loss
 		L.count = 0
@@ -6119,7 +6279,9 @@ function is_battle_event(event) {
 }
 
 function can_apply_event(event, ...args) {
-	if (!is_event_active(event) && (phase() === PHASE_BATTLES_PHASE && !does_battle_event_have_effect(event)))
+	if (is_battle_event(event) && (phase() !== PHASE_BATTLES_PHASE || !does_battle_event_have_effect(event)))
+		return false
+	else if (!is_event_active(event))
 		return false
 	const pred = X[event_state(event)]
 	if (typeof pred === "function")
@@ -6308,83 +6470,17 @@ P.discard_card = {
 	}
 }
 
-P.rally_sp = {
-	// L.areas, L.types, L.strength?, L.moving?
-	_begin() {
-		if (L.area !== undefined) {
-			L.areas = [ L.area ]
-			delete L.area
-		}
-		if (L.type !== undefined) {
-			L.types = [ L.type ]
-			delete L.type
-		}
-		if (L.types === undefined)
-			L.types = EXHAUSTED_SP_TYPES
+P.rally_sp = new SPOperation(
+	"Rally", rally_actions, rally_sp, undo_rally_sp, EXHAUSTED_SP_TYPES
+)
 
-		L.strength ??= FULL_STRENGTH
-		L.moving ??= false
-	},
-	_suffix() {
-		return ((L.areas.length <= 5) ? " at " + area_list_or(L.areas) : "") + "."
-	},
-	prompt() {
-		if (rally_actions(A, L.areas, L.types, L.strength, L.from, L.moving)) {
-			prompt_card(`Rally a friendly SP` + this._suffix())
-		} else {
-			prompt_card(`No friendly SPs to Rally` + this._suffix())
-			button_confirm()
-		}
-	},
-	sp(entry) {
-		push_undo()
-		rally_sp_entry(entry)
-		end()
-	},
-	confirm() {
-		push_undo()
-		end()
-	}
-}
+P.exhaust_sp = new SPOperation(
+	"Exhaust", exhaust_actions, exhaust_sp, undo_exhaust_sp, FRESH_SP_TYPES
+)
 
-P.exhaust_sp = {
-	// L.areas, L.types, L.strength?, L.moving?
-	_begin() {
-		if (L.area !== undefined) {
-			L.areas = [ L.area ]
-			delete L.area
-		}
-		if (L.type !== undefined) {
-			L.types = [ L.type ]
-			delete L.type
-		}
-		if (L.types === undefined)
-			L.types = FRESH_SP_TYPES
-
-		L.strength ??= FULL_STRENGTH
-		L.moving ??= false
-	},
-	_suffix() {
-		return ((L.areas.length <= 5) ? " at " + area_list_or(L.areas) : "") + "."
-	},
-	prompt() {
-		if (exhaust_actions(A, L.areas, L.types, L.strength, L.from, L.moving)) {
-			prompt_card(`Exhaust a friendly SP` + this._suffix())
-		} else {
-			prompt_card(`No friendly SPs to Exhaust` + this._suffix())
-			button_confirm()
-		}
-	},
-	sp(entry) {
-		push_undo()
-		exhaust_sp_entry(entry)
-		end()
-	},
-	confirm() {
-		push_undo()
-		end()
-	}
-}
+P.eliminate_sp = new SPOperation(
+	"Eliminate", eliminate_actions, eliminate_sp, undo_eliminate_sp
+)
 
 P.increase_devastation = {
 	// L.area
@@ -6401,7 +6497,7 @@ P.increase_devastation = {
 	area(_) {
 		push_undo()
 		increase_devastation(L.area)
--		log(`Devastation at ${format_area(L.area)} increased to ${devastation(L.area)}.`)
+		log(`Devastation at ${format_area(L.area)} increased to ${devastation(L.area)}.`)
 		end()
 	}
 }
@@ -6996,7 +7092,7 @@ P.garrison_troops = {
 	prompt() {
 		if (L.selected === -1) {
 			prompt_card(`Select an SP to move. (${5 - L.count} remaining)`)
-			sp_actions(A, L.areas)
+			sp_actions(A, L.areas, ALL_SP_TYPES, null, null, null)
 		} else {
 			const area = sp_area(L.selected)
 			prompt(`Select a destination for the ${sp_type_name(sp_type(L.selected))} SP at ${format_area(area)}.`)
@@ -7491,8 +7587,8 @@ P.fickle_habsburgs = new ConfirmEvent(
 C.infantry_squares_ru = function() { return count_infantry(RUSSIA, G.battle) >= 4 }
 C.infantry_squares_fr = function() { return count_infantry(FRANCE, G.battle) + count_guard(FRANCE.battle) >= 2 }
 
-X.infantry_squares_ru = function(player) { return player === FRANCE }
-X.infantry_squares_fr = function(player) { return player === RUSSIA }
+X.infantry_squares_ru = function(player = A) { return player === FRANCE }
+X.infantry_squares_fr = function(player = A) { return player === RUSSIA }
 
 P.infantry_squares_ru = function() { goto("infantry_squares") }
 P.infantry_squares_fr = function() { goto("infantry_squares") }
@@ -7665,7 +7761,7 @@ function eliminate_all_allied_sps(player = FRANCE, area = G.battle) {
 	if (entries) {
 		entries.forEach(entry => {
 			if (is_allied_sp(sp_type(entry)))
-				eliminate_sp_entry(entry, sp_num(entry))
+				eliminate_sp(entry, sp_num(entry))
 		})
 	}
 }
@@ -8311,6 +8407,7 @@ P.the_imperial_guard = new ConfirmEvent(
 
 // FR #33: Napoléon's Marshals
 C.napoleons_marshals = function() { return has_friendly_leader(FRANCE, G.battle) }
+X.napoleons_marshals = function() { return A === FRANCE }
 
 P.napoleons_marshals = new ConfirmEvent(
 	[
@@ -8321,8 +8418,11 @@ P.napoleons_marshals = new ConfirmEvent(
 	`rely on its energetic marshals`
 )
 
+P.napoleons_marshals_apply = function() { goto("rally_sp", { area: G.battle, strength: null, moving: null }) }
+
 // FR #34: Fierce Fighting
 C.fierce_fighting_fr = function() { return has_friendly_leader(FRANCE, G.battle) }
+X.fierce_fighting_fr = function() { return A === RUSSIA }
 E.fierce_fighting_fr = function() { adjust_losses(2, 1) }
 
 P.fierce_fighting_fr = function() { goto("fierce_fighting_fr_confirm", { area: G.battle }) }
@@ -8338,6 +8438,41 @@ P.fierce_fighting_fr_confirm = new ConfirmEvent(
 	false,
 	`inflict massive casualties on the Russians`
 )
+
+
+P.fierce_fighting_fr_apply = {
+	prompt() {
+		if (has_friendly_leader(A, G.battle)) {
+			const leaders = leaders_at_area(A, G.battle)
+			prompt_card(`Eliminate a leader at ${format_area(G.battle)}. (${array_join_or(leaders.map(format_leader))})`)
+			leaders.forEach(action_leader)
+		} else {
+			prompt_card(`No friendly leader at ${format_area(G.battle)}.`)
+			button_next()
+		}
+	},
+	leader(leader) {
+		if (is_multi_active())
+			L.leader = leader
+		push_undo()
+		eliminate_leader(leader)
+		logi(`${format_leader(leader)} killed!`)
+		if (!check_sudden_death())
+			end()
+	},
+	next() {
+		push_undo()
+		logi(`No effect.`)
+		end()
+	},
+	_undo(new_L) {
+		G.temp_log[A].pop()
+		if (new_L.leader !== undefined) {
+			undo_eliminate_leader(new_L.leader)
+			delete new_L.leader
+		}
+	}
+}
 
 // FR #35: Ney's III Corps
 C.neys_iii_corps = function() { return has_friendly_leader(FRANCE, G.battle) }
@@ -8378,7 +8513,7 @@ P.may_play_poniatowskis_v_corps = new MayPlayEvent(
 P.poniatowskis_v_corps = script(`
 	set L.count (Math.min(count_exhausted_moving_infantry(), 2))
 	while (L.count > 0) {
-		call rally_sp { area: last_moved_area(), types: EXHAUSTED_INFANTRY_SP_TYPES, moving: 1 }
+		call rally_sp { area: last_moved_area(), types: EXHAUSTED_INFANTRY_SP_TYPES, strength: null, moving: 1 }
 		decr L.count
 	}
 `)
@@ -8394,7 +8529,11 @@ P.inferior_gunpowder = new ConfirmEvent(
 
 // FR #39: Chaos in the Rear Areas
 P.chaos_in_the_rear_areas = function() {
-	goto("event_attrition_losses", { losses: 2, areas: areas_with_devastation().filter(area => has_friendly_sp(FRANCE, area)) })
+	goto("event_attrition_losses", {
+		losses: 2,
+		areas: areas_with_devastation().filter(area => has_friendly_sp(FRANCE, area)),
+		strength: null, moving: null
+	})
 }
 
 // FR #40: Vulnerable Supply Lines
@@ -8485,7 +8624,7 @@ P.logistics_collapse = new ConfirmEvent(
 P.chaotic_food_distribution = script(`
 	call remove_depot { return: 1 }
 	if (L.$ > -1) {
-		call rally_sp { area: L.$ }
+		call rally_sp { area: L.$, strength: null, moving: null }
 	}
 	goto draw_card_to_hand
 `)
@@ -8540,7 +8679,7 @@ P.tough_rearguard = new ConfirmEvent(
 
 P.tough_rearguard_resolve = function() {
 	delete_persistent_event(C_TOUGH_REARGUARD)
-	goto("exhaust_sp", { area: L.area })
+	goto("exhaust_sp", { area: L.area, strength: null, moving: null })
 }
 
 // FR #50: Courage of Desperation
@@ -8548,7 +8687,7 @@ C.courage_of_desperation = function() { return initiative() === RUSSIA }
 X.courage_of_desperation = function() { return L.exhausted > 0 }
 
 P.courage_of_desperation = script(`
-	call rally_sp { area: G.battle }
+	call rally_sp { area: G.battle, strength: null, moving: null }
 	goto courage_of_desperation_confirm
 `)
 
@@ -9020,7 +9159,7 @@ function clear_undo() {
 	}
 }
 
-// NOTE: In a multi-active state, we only copy the active player's L.
+// NOTE: In a multi-active state, we only copy the active player's L + the player's log.
 function push_undo() {
 	var copy = {}, k, v
 	if (is_multi_active()) {
@@ -9033,6 +9172,7 @@ function push_undo() {
 					v = object_copy(v)
 				copy[k] = v
 			}
+			copy.log = G.temp_log[R]
 		}
 		G.undo[R].push(copy)
 	} else {
@@ -9059,6 +9199,8 @@ function pop_undo() {
 		if (G.undo[R]) {
 			var save_L = G.L[R].L
 			G.L[R] = G.undo[R].pop()
+			G.temp_log[R] = object_copy(G.L[R].log)
+			delete G.L[R].log
 			P[G.L[R].P]?._undo?.(G.L[R])
 			G.L[R].L = save_L
 			L = G.L[R]
@@ -9077,11 +9219,12 @@ function pop_undo() {
 }
 
 function log(s) {
+	const log = is_multi_active() ? G.temp_log[A] : G.log
 	if (s === undefined) {
-		if (G.log.length > 0 && G.log[G.log.length - 1] !== "")
-			G.log.push("")
+		if (log.length > 0 && log[log.length - 1] !== "")
+			log.push("")
 	} else {
-		G.log.push(s)
+		log.push(s)
 	}
 }
 
@@ -9149,6 +9292,10 @@ function end_simul(result) {
 		if (is_multi_active() && G.L.every(l => l.A === -1 && l.F)) {
 			G.L = L = { A: (A = null), P: G.L[0].P, L: G.L[0].L }
 			G.undo.length = 0
+			for_each_player(player => {
+				G.log.push(...G.temp_log[player])
+				G.temp_log[player].length = 0
+			})
 		} else {
 			return
 		}
@@ -9214,6 +9361,7 @@ function fork() {
 		return new_L
 	})
 	G.undo = [[], []]
+	G.temp_log = [[], []]
 	const save_R = R
 	if (Array.isArray(P[G.state])) { // i.e. is a script
 		for (let ix = 0; ix < ROLES.length; ++ix) {
@@ -9445,7 +9593,7 @@ function _run() {
 					throw err
 				}
 			} else {
-				end()
+				end_simul()
 			}
 		} else {
 			return // state

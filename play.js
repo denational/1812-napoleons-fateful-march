@@ -805,6 +805,8 @@ function on_init() {
 function on_update() {
 	begin_update()
 
+	update_temp_log()
+
 	reset_render_state()
 
 	update_info()
@@ -822,7 +824,18 @@ function on_update() {
 	end_update()
 }
 
-// NOTE: No need for "S" now, but will be useful once we get to actually animating SP positions.
+/* LOG */
+// TODO: Check on compatibility.
+function update_temp_log() {
+	if (is_observer(R) || V.temp_log?.length === 0)
+		return
+	const log = document.getElementById("log")
+	for (let s of V.temp_log)
+		log.appendChild(on_log(s))
+	scroll_log_to_end()
+}
+
+// NOTE: No need for "S" now, but will be useful once we get to animating SP positions.
 function reset_render_state() {
 	S.used = object_copy(FIRST_SPS)
 	S.used_half_strength = new_array_fill(ROLES.length, 0)
