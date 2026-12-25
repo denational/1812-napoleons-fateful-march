@@ -692,6 +692,10 @@ function supply_sources(player) {
 	return SUPPLY_SOURCES[player].slice()
 }
 
+function is_friendly_supply_source(player, area) {
+	return set_has(SUPPLY_SOURCES[player], area)
+}
+
 function filter_areas(callback) {
 	let areas = []
 	for_each_area((area) => {
@@ -2925,15 +2929,21 @@ class SPOperation {
 	#suffix() {
 		return ((L.areas.length <= 5) ? " at " + area_list_or(L.areas) : "") + "."
 	}
+	#prompt(text) {
+		if (L.prefix !== undefined)
+			prompt(L.prefix + " " + text[0].toLowerCase() + text.substring(1) + this.#suffix())
+		else
+			prompt_card(text + this.#suffix())
+	}
 
 	_begin() {
 		this.#init(L.default ?? this.dt)
 	}
 	prompt() {
 		if (this.ac(A, L.areas, L.types, L.strength, L.from, L.moving)) {
-			prompt_card(`${this.name} a friendly SP${this.#suffix()}`)
+			this.#prompt(`${this.name} a friendly SP`)
 		} else {
-			prompt_card(`No friendly SPs to ${this.name}${this.#suffix()}`)
+			this.#prompt(`No friendly SPs to ${this.name}`)
 			button_confirm()
 		}
 	}
@@ -5349,7 +5359,6 @@ P.battles_phase = script(`
 	eval { log_h2("Battles") }
 	call_simul change_orders
 	call_active (initiative()) resolve_battles
-	finish "WIP" "fuzz test"
 	goto clear_movement_flags
 `)
 
@@ -6401,6 +6410,162 @@ P.cleanup_battle = function() {
 		end()
 }
 
+P.clear_movement_flags = function() {
+	G.leaders.forEach((entry, leader) => {
+		G.leaders[leader] = pack_leader_entry(leader, 0, 0, decode_leader_area(entry), FULL_STRENGTH, POOL)
+	})
+	map_keys(G.sps).forEach((area) => {
+		var copy = map_get(G.sps, area).slice(), entry
+		for (entry of copy) {
+			remove_sp_entry(entry, sp_num(entry))
+			add_sp(sp_player(entry), area, sp_type(entry), sp_num(entry), FULL_STRENGTH, POOL, 0)
+		}
+	})
+	end()
+}
+
+// === RALLY ORDERS ===
+P.rally_order = script(`
+	call rally_sp { area: L.area }
+	if (has_friendly_depot(A, L.area) || is_friendly_supply_source(A, L.area)) {
+		call rally_sp { area: L.area, prefix: "Friendly depot:" }
+	}
+	if (A === RUSSIA && leader_location(L_KUTUZOV) === L.area) {
+		goto rally_sp { area: L.area, prefix: (format_leader(L_KUTUZOV) + ":") }
+	}
+`)
+
+// === COSSACK RAID ORDERS ===
+P.cossack_raid_order = script(`
+	call select_cossack_raid_target { area: L.area }
+	goto_active FRANCE apply_cossack_raid { area: L.$ }
+`)
+
+P.select_cossack_raid_target = {
+	prompt() {
+		prompt(`Select a target for the Cossack Raid. (cannot be undone)`)
+		get_all_adjacent(L.area)
+			.filter(adj => has_order(FRANCE, adj) || has_friendly_sp(FRANCE, adj))
+			.forEach(action_area)
+	},
+	area(area) {
+		end(area)
+	}
+}
+
+P.apply_cossack_raid = script(`
+	log ("Targeted " + format_area(L.area) + ":")
+	if (has_order_of_type(A, FORAGE, L.area)) {
+		call remove_all_orders { type: FORAGE, area: L.area }
+	} else {
+		log "Removed"
+		eval { logi("Nothing") }
+	}
+	call eliminate_sp { area: L.area, types: EXHAUSTED_SP_TYPES }
+	goto apply_cossack_raid_done
+`)
+
+P.apply_cossack_raid_done = {
+	prompt() {
+		prompt(`Apply Cossack Raid: All done.`)
+		button_confirm()
+	},
+	confirm() {
+		clear_undo()
+		end()
+	}
+}
+
+// === PLACE DEPOT ORDERS ===
+function has_any_executable_place_depot_order(player) {
+	if (executable_orders(player).length === 0)
+		return false
+
+	// Can use .find since each side has only one Place Depot order.
+	const order = placed_orders(PLACE_DEPOT).find(order => order_owner(order) === player)
+	const area = order_location(order)
+
+	return has_friendly_sp(player, area)
+		&& !has_friendly_depot(player, area)
+		&& is_depot_town(area)
+		&& has_depot_within_four_road_connections(player, area)
+		&& (!is_event_active(C_LOGISTICS_COLLAPSE) || player !== FRANCE || has_any_card(FRANCE))
+}
+
+P.execute_place_depot_orders = script(`
+	if (can_apply_event(C_POOR_LOGISTICS)) { // Russia may not use Place Depot orders.
+		call apply_event { card: C_POOR_LOGISTICS }
+	}
+	if (can_apply_event(C_FREEZING_WEATHER)) {
+		call apply_event { card: C_FREEZING_WEATHER }
+	}
+	call_active (initiative()) execute_place_depot
+	call_active (opponent(initiative())) execute_place_depot
+	finish "WIP" "fuzz test"
+`)
+
+P.execute_place_depot = script(`
+	if (has_any_executable_place_depot_order(A)) {
+		if (can_apply_event(C_LOGISTICS_COLLAPSE)) {
+			call apply_event { card: C_LOGISTICS_COLLAPSE }
+		}
+		if (L.$ === undefined || L.$ > -1) { // If France did not discard, they cannot place.
+			call execute_next_order { orders: executable_orders(A) }
+		}
+	}
+	goto may_remove_depots
+`)
+
+P.place_depot_order = {
+	// L.area
+	prompt() {
+		if (has_friendly_depot(A, POOL)) {
+			prompt(`Place a depot at ${format_area(L.area)}.`)
+			action_area(L.area)
+		} else {
+			prompt(`No depots in pool. You may remove other depots to place a depot at ${format_area(L.area)}.`)
+			button_pass()
+		}
+		if (!globalThis.RTT_FUZZER)
+			all_depots_on_map(A).forEach(action_depot)
+	},
+	area(area) {
+		push_undo()
+		add_depot(A, area)
+		log(`Placed`)
+		logi(format_area(area))
+		end()
+	},
+	depot(depot) {
+		push_undo()
+		log_h4(format_area(depot_area(depot)), A)
+		remove_depot(depot)
+	},
+	pass() {
+		push_undo()
+		log(`No depots in pool.`)
+		end()
+	}
+}
+
+P.may_remove_depots = {
+	prompt() {
+		prompt(`Execute Place Depot orders: All done. You may remove any friendly depots from the map.`)
+		button_confirm()
+		if (!globalThis.RTT_FUZZER)
+			all_depots_on_map(A).forEach(action_depot)
+	},
+	confirm() {
+		clear_undo()
+		end()
+	},
+	depot(depot) {
+		push_undo()
+		log_h4(format_area(depot_area(depot)), A)
+		remove_depot(depot)
+	},
+}
+
 // === ATTRITION ===
 function init_attrition() {
 	G.attrition = {
@@ -6840,6 +7005,7 @@ P.leader_goes_home = {
 }
 
 P.discard_card = {
+	// L.return?
 	prompt() {
 		if (has_any_card(A)) {
 			prompt_card(`Discard a card from your hand.`)
@@ -6857,6 +7023,8 @@ P.discard_card = {
 		push_undo()
 		if (card > -1)
 			discard_card(card)
+		if (L.return)
+			L.L.$ = card
 		end()
 	},
 	_undo(new_L) {
@@ -6958,12 +7126,18 @@ P.event_attrition_losses = script(`
 // Remove all orders at an area.
 P.remove_all_orders = {
 	_begin() {
-		// L.area
-		L.orders = orders_at_area(A, L.area)
+		// L.area, L.type
+		if (L.type !== undefined)
+			L.orders = orders_at_area(A, L.area).filter(order => order_type(order) === L.type)
+		else
+			L.orders = orders_at_area(A, L.area)
 		log("Removed")
 	},
 	prompt() {
-		prompt_card(`Remove all orders at ${format_area(L.area)}. (${L.orders.length} remaining)`)
+		if (L.type !== undefined)
+			prompt_card(`Remove all ${order_type_name(L.type)} orders at ${format_area(L.area)}. (${L.orders.length} remaining)`)
+		else
+			prompt_card(`Remove all orders at ${format_area(L.area)}. (${L.orders.length} remaining)`)
 		L.orders.forEach(action_order)
 	},
 	order(order) {
@@ -8161,6 +8335,12 @@ P.poor_logistics = new ConfirmEvent(
 	"suffer from poor military organization"
 )
 
+P.poor_logistics_apply = function() {
+	executable_orders(RUSSIA).length = 0
+	logi(`Russia may not place Place Depot orders.`)
+	end()
+}
+
 // RU #46: Devastated Countryside (must-play event)
 P.devastated_countryside = new ConfirmEvent(
 	"The effect of Devastation markers is doubled for both sides this turn.",
@@ -9052,6 +9232,12 @@ P.freezing_weather = new ConfirmEvent(
 	"freeze in the Russian winter",
 )
 
+P.freezing_weather_apply = function() {
+	executable_orders(FRANCE).length = 0
+	logi(`France may not execute Place Depot orders.`)
+	end()
+}
+
 // FR #42: Extreme Weather
 P.extreme_weather_fr = new ConfirmEvent(
 	[
@@ -9069,6 +9255,10 @@ P.logistics_collapse = new ConfirmEvent(
 	true,
 	"face complete logistical collapse",
 )
+
+P.logistics_collapse_apply = function() {
+	goto("discard_card", { return: 1 })
+}
 
 // FR #44: Chaotic Food Distribution
 P.chaotic_food_distribution = script(`
@@ -9390,6 +9580,35 @@ function has_sp_in_range(player, area, types, range = 1) {
 				queue.push(adj)
 			}
 		})
+	}
+
+	return false
+}
+
+// Place Depot eligibility.
+function has_depot_within_four_road_connections(player, area) {
+	if (get_road_adjacent(area).length === 0)
+		return false
+
+	var queue = [ area ]
+	var distance = []
+	map_set(distance, area, 0)
+
+	while (queue.length > 0) {
+		const current = queue.shift()
+
+		if (map_get(distance, current) > 4)
+			return false
+
+		if (is_friendly_supply_source(player, area) || has_friendly_depot(player, area))
+			return true
+
+		for (let adj of get_road_adjacent(current)) {
+			if (!map_has(distance, adj)) {
+				queue.push(adj)
+				map_set(distance, adj, map_get(distance, current, 999) + 1)
+			}
+		}
 	}
 
 	return false
