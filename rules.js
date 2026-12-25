@@ -581,10 +581,10 @@ function return_dummy(player) {
 }
 
 function reshuffle_deck(player) {
-	G.deck[player] = discard_pile(player).slice()
+	G.deck[player].push(...discard_pile(player))
 	discard_pile(player).length = 0
 	shuffle(deck(player))
-	log(`${possessive(player)} deck reshuffled`)
+	log(`${possessive(player)} deck reshuffled.`)
 }
 
 function commit_card(card) {
@@ -2979,7 +2979,6 @@ P.main = script(`
 			call resources_phase
 		} else {
 			call turn
-			finish "WIP" "fuzz test"
 		}
 	}
 	call finish_game
@@ -3083,6 +3082,349 @@ P.setup_hand = {
 		if (G.scenario === SC_BATTLE_OF_SMOLENSK_CAMPAIGN_START)
 			place_at_top_of_the_deck(C_HOLY_MOTHER_RUSSIA_RU)
 	}
+}
+
+// === RESOURCES PHASE ===
+P.resources_phase = script(`
+	if (month() === OCT) {
+		call add_winter_cards
+	}
+	if (season() === WINTER) {
+		call winter_shift_initiative
+	}
+	call_simul perform_resources_phase
+	if (G.holy_mother_russia_ru) {
+		eval { delete G.holy_mother_russia_ru }
+		call_active FRANCE resolve_event { card: C_HOLY_MOTHER_RUSSIA_RU }
+	}
+	goto cleanup_resources_phase
+`)
+
+/* WINTER */
+P.add_winter_cards = function() {
+	log("Removed Summer cards.")
+	log("Added Winter cards.")
+	for_each_player(player => {
+		deck(player).forEach(card => { if (card_season(card) === SUMMER) set_add(removed_cards(player), card) })
+		hand(player).forEach(card => { if (card_season(card) === SUMMER) set_add(removed_cards(player), card) })
+		G.deck[player] = G.deck[player].filter(card => card_season(card) !== SUMMER)
+		G.hand[player] = G.hand[player].filter(card => card_season(card) !== SUMMER)
+		G.deck[player] = G.deck[player].concat(G.set_aside[player])
+		reshuffle_deck(player)
+	})
+	log()
+	end()
+}
+
+P.winter_shift_initiative = function() {
+	log_h5("Winter")
+	shift_initiative(RUSSIA, 1)
+	log()
+	end()
+}
+
+/* RESOURCES PHASE -- MAIN */
+// NOTE: All states in the script use 'call' since it runs forked.
+P.perform_resources_phase = script(`
+	call free_replacements
+	call additional_replacements
+	call select_card
+	call resources_phase_draw_cards { did_not_select: L.$ }
+`)
+
+// FREE REPLACEMENTS //
+const INFANTRY_REPLACEMENT_AREAS = [
+	array_sort([ S_KIEV, S_SMOLENSK, S_KALUGA, S_MOSCOW ]),
+	[ S_KOVNO ]
+]
+
+P.free_replacements = {
+	_begin() {
+		log_h2("Free Replacements")
+		L.areas = INFANTRY_REPLACEMENT_AREAS[A].filter(area => is_friendly_controlled(A, area))
+		L.received = []
+		L.state = Object.keys(this.states).find(state => this.states[state]._eligible(A))
+		log(ROLES[A])
+	},
+	inactive: "receive free replacements",
+	states: {
+		"infantry_replacements": {
+			_eligible(_) { return L.areas.length > 0 },
+			on_prompt() {
+				prompt(`Receive 1 Infantry SP in each of ${area_list_and(L.areas)}.`)
+				L.areas.forEach(action_area)
+			},
+			on_area(area) {
+				L.received.push(area)
+				push_undo()
+				add_sp(A, area, FRESH_INFANTRY, 1)
+				set_delete(L.areas, area)
+				logi(format_area(area))
+				logii(`1 Infantry`)
+				if (L.areas.length === 0)
+					advance_local_state()
+			},
+			_undo(new_L) {
+				const area = new_L.received.pop()
+				set_add(new_L.areas, area)
+				remove_sp(A, area, FRESH_INFANTRY, 1)
+				G.temp_log.length = G.temp_log.length - 2
+			}
+		},
+		"cossack_replacements": {
+			_eligible(player) { return player === RUSSIA },
+			on_prompt() {
+				prompt(`Receive 1 Cossack SP at ${format_area(S_VORONEZH)}.`)
+				action_area(S_VORONEZH)
+			},
+			on_area(area) {
+				push_undo()
+				add_sp(A, area, FRESH_COSSACK, 1)
+				logi(format_area(area))
+				logii(`1 Cossack`)
+				advance_local_state()
+			},
+			_undo(_) {
+				remove_sp(A, S_VORONEZH, FRESH_COSSACK, 1)
+				G.temp_log.length = G.temp_log.length - 2
+			}
+		},
+		"all_done": {
+			_eligible(_) { return true  },
+			on_prompt() {
+				prompt(`Free Replacements: All done.`)
+				button_confirm()
+			},
+		}
+	},
+	prompt() { this.states[L.state].on_prompt() },
+	area(area) { this.states[L.state].on_area(area) },
+	_undo(new_L) { this.states[L.state]._undo?.(new_L) },
+	confirm() {
+		push_undo()
+		end()
+	},
+}
+
+// ADDITIONAL REPLACEMENTS //
+// A counter limit (based on denomination) is not strictly enforced.
+// The maximum strength points present in the physical game is enforced (see tools/gendata.js for the values).
+function count_all_sps_of_type(player, type) {
+	var count = 0
+	map_for_each(G.sps, (_, entries) => {
+		for (let entry of entries) {
+			const t = sp_type(entry)
+			if ((sp_player(entry) === player) && (t === type || t === exhausted_version(type)))
+				count += sp_num(entry)
+		}
+	})
+	return count
+}
+
+function could_receive_reinforcement(player, type) {
+	if (is_infantry(type))
+		return count_all_sps_of_type(player, type) + 2 <= data.max_sp_amounts[player][sp_type_name(type)]
+	return count_all_sps_of_type(player, type) + 1 <= data.max_sp_amounts[player][sp_type_name(type)]
+}
+
+P.additional_replacements = {
+	_begin() {
+		log_h2("Additional Replacements")
+		L.discarded = []
+		L.type = -1
+		L.count = 0
+		L.reinforced = []
+		L.state = has_any_card(A) ? "discard_card" : "all_done"
+	},
+	inactive: "receive additional replacements",
+	states: {
+		"discard_card": {
+			on_prompt() {
+				prompt(`You may discard a card to gain additional replacements, or pass.`)
+				non_dummy_cards_in_hand(A).forEach(action_card)
+				button_pass()
+			},
+			on_card(card) {
+				L.discarded.push(card)
+				L.did_discard = 1
+				push_undo()
+				delete L.did_discard
+				discard_card(card)
+				goto_local_state(A, "select_reinforcement_type")
+			},
+			on_pass() {
+				push_undo()
+				goto_local_state(A, "all_done")
+			},
+			_undo(new_L) {
+				if (new_L.did_discard) {
+					delete new_L.did_discard
+					return_from_discard(new_L.discarded.pop())
+				}
+			}
+		},
+		"select_reinforcement_type": {
+			on_prompt() {
+				prompt(`Select an SP type to reinforce.`)
+				for (let type of FRESH_SP_TYPES) {
+					if (could_receive_reinforcement(A, type)) {
+						if (is_infantry(type))
+							action("sp_2x", type)
+						else
+							button_sp(type)
+					}
+				}
+			},
+			on_sp_button(type) {
+				push_undo()
+				L.type = type
+				L.count = is_infantry(type) ? 2 : 1
+				goto_local_state(A, "place_reinforcement")
+			},
+			on_sp_2x(type) { this.on_sp_button(type) }
+		},
+		"place_reinforcement": {
+			on_prompt() {
+				prompt(`Select an area to place ${sp_type_name(L.type)}. (${L.count} remaining)`)
+				const areas = filter_areas((area) => {
+					return is_friendly_controlled(A, area)
+					&& (has_friendly_leader(A, area) || is_key_city(area) || has_friendly_depot(A, area))
+					&& is_area_in_supply(A, area)
+				})
+				// Makes more sense for a player to undo and recover a card here.
+				if (areas.length === 0 && globalThis.RTT_FUZZER)
+					button_pass()
+				else
+					areas.forEach(action_area)
+			},
+			on_area(area) {
+				L.reinforced.push(area)
+				push_undo()
+				add_sp(A, area, L.type, 1)
+				if (--L.count === 0) {
+					if (has_any_card(A))
+						goto_local_state(A, "discard_card")
+					else
+						goto_local_state(A, "all_done")
+				}
+			},
+			on_pass() {
+				push_undo()
+				goto_local_state(A, "all_done")
+			},
+			_undo(new_L) {
+				remove_sp(A, new_L.reinforced.pop(), new_L.type, 1)
+			}
+		},
+		"all_done": {
+			on_prompt() {
+				prompt(`Receive additional reinforcements: All done.`)
+				button_confirm()
+			}
+		}
+	},
+	prompt() { this.states[L.state].on_prompt() },
+	pass() { this.states[L.state].on_pass() },
+	card(card) { this.states[L.state].on_card(card) },
+	area(area) { this.states[L.state].on_area(area) },
+	sp_button(type) { this.states[L.state].on_sp_button(type) },
+	sp_2x(type) { this.states[L.state].on_sp_2x(type) },
+	_undo(new_L) { this.states[L.state]._undo?.(new_L) },
+	confirm() {
+		push_undo()
+		log()
+		end()
+	}
+}
+
+// SELECT CARDS //
+const CARD_CHOICES_BY_MONTH = {
+	[JULY]: [ C_THE_CZAR_LEAVES_THE_ARMY, C_SCORCHED_EARTH, C_DAVOUT_TAKES_COMMAND, C_HARD_MARCHING_2 ],
+	[AUG]: [ C_THE_FINLAND_CORPS, C_KUTUZOV_APPOINTED, C_INFIGHTING_AND_INTRIGUE, C_HOLY_MOTHER_RUSSIA_RU ],
+	[SEPT]: [ C_TREATY_OF_BUCHAREST, C_EXHAUSTING_MARCH_2, C_PEACE_OFFER, C_IX_CORPS_ARRIVES ],
+	[OCT]: [ C_PRIDE_AND_HESITATION, C_DISORDERLY_MARCH, C_XI_CORPS_ARRIVES, C_LETHARGIC_PURSUIT ],
+	[NOV]: [ C_COSSACK_PATROLS, C_EXHAUSTING_MARCH_1, C_COURAGE_OF_DESPERATION, C_NEYS_ESCAPE ]
+}
+
+P.select_card = {
+	_begin() {
+		log_h2("Select Card")
+		L.selected = -1
+		L.choices = CARD_CHOICES_BY_MONTH[month()].filter(card => card_owner(card) === A && !hand_has(A, card))
+		L.state = "combine_draw_discard"
+	},
+	states: {
+		"combine_draw_discard": {
+			_eligible(_) { return true },
+			on_prompt() {
+				prompt(`Combine draw and discard piles (cannot be undone).`)
+				button("combine")
+			},
+			on_combine() {
+				clear_undo()
+				G.deck[A] = G.deck[A].concat(G.discard[A])
+				G.discard[A].length = 0
+				advance_local_state()
+			}
+		},
+		"select_card": {
+			_eligible() { return L.choices.length > 0 },
+			on_prompt() {
+				prompt(`Select a card for this month. (${array_join_or(L.choices.map(format_card))})`)
+				L.choices.forEach(card => action("card_button", card))
+			},
+			on_card_button(card) {
+				push_undo()
+				L.selected = card
+				advance_local_state()
+			}
+		},
+		"confirm_card_selection": {
+			_eligible() { return L.selected > -1 },
+			on_prompt() {
+				prompt(`Confirm selection of ${format_card(L.selected)}.`)
+				button_confirm()
+			},
+			on_confirm() {
+				clear_undo()
+				add_to_hand(L.selected)
+				array_delete_item(deck(A), L.selected)
+				log_only(A, `Selected`)
+				log_only(A, format_i(format_card(L.selected)))
+				reshuffle_deck(A)
+				advance_local_state()
+			}
+		},
+		"all_done": {
+			_eligible() { return true },
+			on_prompt() {
+				prompt(`Select a card for this month: All done.`)
+				button_done()
+			}
+		}
+	},
+	prompt() { this.states[L.state].on_prompt() },
+	combine() { this.states[L.state].on_combine() },
+	card_button(card) { this.states[L.state].on_card_button(card) },
+	confirm() { this.states[L.state].on_confirm() },
+	done() {
+		push_undo()
+		if (L.selected === -1)
+			L.L.$ = 1
+		end()
+	}
+}
+
+// DRAW CARDS //
+P.resources_phase_draw_cards = function() {
+	var count = L.did_not_select ? 3 : 2
+	goto("draw_card_to_hand", { count })
+}
+
+// CLEANUP //
+P.cleanup_resources_phase = function() {
+	map_filter(G.persistent_events, (_, info) => info.remove > turn())
+	end()
 }
 
 // === TURN ===
@@ -6624,7 +6966,7 @@ function set_attrition_devastation(amount = 1) {
 	G.attrition.devastation = amount
 }
 
-function attrition_devastation_increase() {
+function attrition_devastation() {
 	return G.attrition.devastation
 }
 
@@ -7174,6 +7516,93 @@ P.end_turn = function() {
 
 	if (!check_sudden_death())
 		end()
+}
+
+// === END OF GAME ===
+P.finish_game = function() {
+	log_h1("Objectives Scoring")
+	for (let f of END_GAME_OBJECTIVES[G.scenario]) {
+		f()
+		log()
+	}
+
+	log_h1("Game Over")
+	if (G.vp > 0)
+		finish(FRANCE, `France won with ${G.vp} VP.`)
+	else if (G.vp < 0)
+		finish(RUSSIA, `Russia won with ${Math.abs(G.vp)} VP.`)
+	else
+		finish("Draw", `Neither side has a VP advantage.`)
+}
+
+const END_GAME_OBJECTIVES = {
+	[SC_THE_EAGLES_MARCH_ON_SMOLENSK]: [
+		is_france_within_two_areas_of_moscow,
+		count_russian_occupied_areas_adjacent_to_french_off_map_areas,
+	],
+	[SC_THE_EAGLES_MARCH_ON_MOSCOW]: [
+		count_russian_occupied_areas_adjacent_to_french_off_map_areas,
+		has_france_ever_controlled_moscow ,
+	],
+	[SC_THE_GRAND_CAMPAIGN]: [
+		count_russian_occupied_areas_adjacent_to_french_off_map_areas,
+		count_french_casualties,
+	],
+	[SC_HOLLOW_VICTORIES]: [
+		count_russian_occupied_areas_adjacent_to_french_off_map_areas,
+		has_france_ever_controlled_moscow,
+	],
+	[SC_BATTLE_OF_SMOLENSK_CAMPAIGN_START]: [
+		count_russian_occupied_areas_adjacent_to_french_off_map_areas,
+		count_french_casualties,
+	],
+	[SC_THE_RETREAT_OF_THE_GRANDE_ARMEE]: [
+		count_russian_occupied_areas_adjacent_to_french_off_map_areas,
+		count_french_casualties,
+	],
+}
+
+/* VICTORY CONDITION CHECKS */
+function is_france_within_two_areas_of_moscow() {
+	if (has_sp_in_range(FRANCE, S_MOSCOW, [ FRESH_INFANTRY ], 2)) {
+		log(`France has a fresh Infantry SP within 2 areas of ${format_area(S_MOSCOW)}.`)
+		increase_vp(FRANCE, 1)
+	} else {
+		log(`France does not have a fresh Infantry SP within two areas of ${format_area(S_MOSCOW)}.`)
+	}
+}
+
+function count_russian_occupied_areas_adjacent_to_french_off_map_areas() {
+	var areas = []
+	for (let area of FRENCH_OFF_MAP_AREAS) {
+		for (let adj of get_all_adjacent(area)) {
+			if (has_friendly_sp(RUSSIA, adj))
+				set_add(areas, adj)
+		}
+	}
+	log(`Russia has SPs in ${areas.length} areas adjacent to a French off-map area.`)
+	if (areas.length > 0) {
+		for (let area of areas)
+			logi(format_area(area))
+		increase_vp(RUSSIA, areas.length)
+	}
+}
+
+function has_france_ever_controlled_moscow() {
+	if (G.has_france_occupied_moscow) {
+		log(`France has controlled ${format_area(S_MOSCOW)}`)
+	} else {
+		log(`France never controlled ${format_area(S_MOSCOW)}.`)
+		increase_vp(RUSSIA, 3)
+	}
+}
+
+function count_french_casualties() {
+	const count = count_sps(FRANCE, FRENCH_CASUALTIES)
+	log(`${count} French Casualties.`)
+	for (let entry of friendly_sps_at_area(FRANCE, FRENCH_CASUALTIES))
+		logi(`${sp_num(entry)} ${sp_type_name(sp_type(entry))}`)
+	increase_vp(RUSSIA, Math.floor(count / 3))
 }
 
 // === EVENTS ===
@@ -11162,15 +11591,6 @@ function _parse(text) {
 				emit(line[0] + "(" + quote(line[1]) + ")")
 			else
 				throw new Error("invalid call/goto - " + line.join(" "))
-			break
-
-		case "finish":
-			if (line.length === 3)
-				emit(line[0] + "(" + line[1] + ", " + line[2] + ")")
-			else if (line.length === 2)
-				emit(line[0] + "(" + line[1] + ")")
-			else
-				throw new Error("invalid finish - " + line.join(" "))
 			break
 
 		case "return":
