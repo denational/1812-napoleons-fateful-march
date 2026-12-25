@@ -415,7 +415,15 @@ const BATTLE_TABLE = Object.freeze([
 	{ min: 18, max: 22, hits: 5 },
 	{ min: 23, max: 27, hits: 6 },
 	{ min: 28, max: 33, hits: 7 },
-	{ min: 34, max: 1000, hits: 8 }, //No max
+	{ min: 34, max: 1000, hits: 8 }, // No max
+])
+
+const BATTLE_VP_TABLE = Object.freeze([
+	{ min: 0, max: 1 }, // 0
+	{ min: 2, max: 4 }, // 1
+	{ min: 5, max: 7 }, // 2
+	{ min: 8, max: 11 }, // 3
+	// 5
 ])
 
 const SUMMER_WEATHER_DIE = Object.freeze({
@@ -1136,6 +1144,10 @@ function count_guard(player, area) {
 	return count_sps_callback(player, area, entry => is_guard(sp_type(entry)))
 }
 
+function count_fresh_sps(player, area) {
+	return count_sps_callback(player, area, entry => is_fresh_sp_type(sp_type(entry)))
+}
+
 function count_exhausted_sps(player, area) {
 	return count_sps_callback(player, area, entry => is_exhausted_sp_type(sp_type(entry)))
 }
@@ -1196,22 +1208,30 @@ function exhaust_sp(e, num = 1, type = sp_type(e)) {
 	assert(is_fresh_sp_type(type), `Attempting to Exhaust an exhausted SP at ${area_name(sp_area(e))}.`)
 	remove_sp_entry(e, num)
 	add_sp(sp_player(e), sp_area(e), exhausted_version(type), num, sp_strength(e), sp_from(e), sp_moving(e))
+	if (sp_player(e) === RUSSIA && is_infantry(type) && does_battle_event_have_effect(C_STOIC_INFANTRY))
+		player_battle_data(RUSSIA).stoic_infantry++
 }
 
 function undo_exhaust_sp(e, num = 1) {
 	rally_sp(pack_sp(sp_player(e), sp_area(e), exhausted_version(sp_type(e)), sp_num(e), sp_strength(e), sp_from(e), sp_moving(e)), num)
+	if (sp_player(e) === RUSSIA && is_infantry(sp_type(e)) && is_event_active(C_STOIC_INFANTRY))
+		player_battle_data(RUSSIA).stoic_infantry--
 }
 
 function eliminate_sp(e, num = 1) {
 	remove_sp_entry(e, num)
 	if (sp_player(e) === FRANCE)
 		add_sp(FRANCE, FRENCH_CASUALTIES, fresh_version(sp_type(e)), num)
+	if (phase() === PHASE_BATTLES_PHASE)
+		increment_eliminated(sp_player(e))
 }
 
 function undo_eliminate_sp(e, num = 1) {
 	add_sp_entry(e, num)
 	if (sp_player(e) === FRANCE)
 		remove_sp(FRANCE, FRENCH_CASUALTIES, fresh_version(sp_type(e)), num)
+	if (phase() === PHASE_BATTLES_PHASE)
+		decrement_eliminated(sp_player(e))
 }
 
 function eliminate_all_sps(player, area) {
@@ -5083,7 +5103,7 @@ P.eliminate_all_sps = {
 		log(`Eliminated all SPs at ${format_area(L.area)}.`)
 		eliminate_all_sps(A, L.area)
 		L.has_eliminated = 1
-		if (has_battle(L.area))
+		if (has_battle(L.area) && phase() !== PHASE_BATTLES_PHASE)
 			end_battle(L.area)
 		call("resolve_elimination_penalties", { area: L.area, count })
 	},
@@ -5099,6 +5119,7 @@ P.resolve_elimination_penalties = script(`
 	}
 	if (phase() === PHASE_BATTLES_PHASE) {
 		call shift_initiative { in_favor_of: opponent(A), amount: 1 }
+	} else {
 		call shift_vp { in_favor_of: opponent(A), amount: L.count }
 	}
 	log ""
@@ -5261,7 +5282,7 @@ function battle_event_data(event) {
 }
 
 function does_battle_event_have_effect(event, area = G.battle) {
-	if (!is_battle_event_active(event, area))
+	if (phase() !== PHASE_BATTLES_PHASE || !is_battle_event_active(event, area))
 		return false
 
 	switch(event) {
@@ -5287,6 +5308,27 @@ function count_connections_used(player, area = G.battle) {
 
 function has_defend_order(player = defender(), area = G.battle) {
 	return defender() === player && player_battle_data(player, area)?.defend
+}
+
+function battle_winner(area = G.battle) {
+	return battle_entry(area)?.winner ?? NONE
+}
+
+function battle_loser(area = G.battle) {
+	let winner = battle_winner(area)
+	return winner > NONE ? opponent(winner) : NONE
+}
+
+function is_tied_battle(area = G.battle) {
+	return battle_entry(area)?.tied ?? false
+}
+
+function increment_eliminated(player, area = G.battle) {
+	player_battle_data(player, area).eliminated++
+}
+
+function decrement_eliminated(player, area = G.battle) {
+	player_battle_data(player, area).eliminated--
 }
 
 /* BATTLES PHASE */
@@ -5407,11 +5449,24 @@ P.battle = script(`
 	call roll_battle_die
 	call check_battle_table
 	call_simul assign_battle_losses
-	finish "WIP" "fuzz test"
 	if (any_end_battle_events()) {
 		call end_battle_events
 	}
-	goto determine_battle_winner
+	call determine_battle_winner
+	if (is_pursuit()) {
+		call battle_pursuit
+	}
+	call battle_vp_initiative_shifts
+	finish "WIP" "fuzz test"
+	if (can_apply_event(C_THE_IMPERIAL_GUARD)) {
+		call_active FRANCE apply_event { C_THE_IMPERIAL_GUARD }
+	}
+	call_active (battle_loser()) post_battle_resolution
+	if (battle_events_played(G.battle) > 0) {
+		call battle_draw_card_to_hand
+	}
+	call increase_devastation_auto
+	goto cleanup_battle
 `)
 
 /* PLAY BATTLE EVENTS */
@@ -5636,6 +5691,12 @@ P.calculate_combat_value = function() {
 	// Forces consisting solely of Cossack SPs do not award an Initiative shift if eliminated.
 	if (count_cossack(RUSSIA, G.battle) === count_sps(RUSSIA, G.battle))
 		player_battle_data(RUSSIA, G.battle).only_cossack = 1
+
+	// If a side with a king loses, they lose additional VP.
+	if (leader_location(L_ALEXANDER) === G.battle)
+		player_battle_data(RUSSIA).king = 1
+	if (leader_location(L_NAPOLEON) === G.battle)
+		player_battle_data(FRANCE).king = 1
 
 	for (let player of players) {
 		L.player = player // So other functions can access
@@ -5908,13 +5969,8 @@ P.assign_losses = script(`
 `)
 
 P.assign_exhaust_or_eliminate = function() {
-	// L.count, L.type?
- 	let types
-	if (L.cavalry)
-		types = [ FRESH_CAVALRY ]
-	else
-		types = FRESH_SP_TYPES
-
+	// L.count, L.cavalry?
+ 	let types = L.cavalry ? [ FRESH_CAVALRY ] : FRESH_SP_TYPES
 	if (L.count % 2 === 0)
 		goto("exhaust_sp", { area: G.battle, types, strength: null, from: null, moving: null })
 	else
@@ -5935,15 +5991,137 @@ P.assign_losses_done = {
 /* BATTLE END EVENTS */
 const END_BATTLE_EVENTS = array_sort([ C_STOIC_INFANTRY, C_MURATS_CAVALRY, C_NEYS_III_CORPS ])
 
+function any_end_battle_events() {
+	return END_BATTLE_EVENTS.some(event => does_battle_event_have_effect(event))
+}
+
 P.end_battle_events = script(`
 	for L.card in END_BATTLE_EVENTS {
 		if (can_apply_event(L.card)) {
 			call_active (card_owner(L.card)) apply_event { card: L.card }
 		}
 	}
+	log ""
 `)
 
+/* DETERMINE BATTLE WINNER */
+function mark_battle_tied(area = G.battle) {
+	battle_entry(area).tied = 1
+}
+
+function set_battle_winner(player, area = G.battle) {
+	battle_entry(area).winner = player
+}
+
+function determine_battle_winner(area = G.battle) {
+	var ru = battle_losses_assigned(FRANCE, area), fr = battle_losses_assigned(RUSSIA, area)
+	var winner = ru > fr ? RUSSIA : FRANCE
+	log(`Russia inflicted ${ru} losses.`)
+	log(`France inflicted ${fr} losses.`)
+	log(`${ROLES[winner]} won!`)
+	return winner
+}
+
+function battle_losses_assigned(player, area = G.battle) {
+	return player_battle_data(player, area)?.losses ?? 0
+}
+
+function did_all_attacking_forces_cross_rivers() {
+	return attacker_data()?.forces?.every(force => is_river_crossing(force.from, G.battle)) ?? false
+}
+
+P.determine_battle_winner = function() {
+	var pursuit = false
+
+	// FR #27 Confusions and Delays: The battle is considered tied, and the French MUST retreat from battle.
+	// CLARIFICATION: Supersedes an exhaustion victory (when all Russian SPs are eliminated).
+	if (does_battle_event_have_effect(C_CONFUSIONS_AND_DELAYS)) {
+		mark_battle_tied()
+		log(`${format_card(C_CONFUSIONS_AND_DELAYS)}: France must retreat.`)
+		set_battle_winner(RUSSIA)
+	}
+	// If one side has no SPs remaining, the other wins if they have a fresh SP.
+	else if (!has_friendly_sp(RUSSIA, G.battle) && has_fresh_sp(FRANCE, G.battle)
+		|| !has_friendly_sp(FRANCE, G.battle) && has_fresh_sp(RUSSIA, G.battle)) {
+		const winner = has_fresh_sp(RUSSIA, G.battle) ? RUSSIA : FRANCE
+		set_battle_winner(winner)
+		log(`${ROLES[winner]} won.`)
+	}
+	// RU #8 Fighting Withdrawal: France wins.
+	else if (does_battle_event_have_effect(C_FIGHTING_WITHDRAWAL)) {
+		log(`${format_card(C_FIGHTING_WITHDRAWAL)}: France won.`)
+		set_battle_winner(FRANCE)
+	}
+	// RU #37 Enveloping Moves: If Russia now has more fresh SPs than France, it wins a tied battle.
+	else if (does_battle_event_have_effect(C_ENVELOPING_MOVES)
+		&& count_fresh_sps(RUSSIA, G.battle) > count_fresh_sps(FRANCE, G.battle)) {
+		mark_battle_tied()
+		set_battle_winner(RUSSIA)
+		log(`${format_card(C_ENVELOPING_MOVES)}: Russia won.`)
+	}
+	// Tied Battle. Some events might make it not a tie.
+	else if (battle_losses_assigned(RUSSIA) === battle_losses_assigned(FRANCE)) {
+		// RU #35 Fickle Habsburgs: Russia wins.
+		if (does_battle_event_have_effect(C_FICKLE_HABSBURGS)) {
+			set_battle_winner(RUSSIA)
+			log(`${format_card(C_FICKLE_HABSBURGS)}: Russia won.`)
+			pursuit = true
+		}
+		// Standard tied battle.
+		else {
+			mark_battle_tied()
+			let winner
+			if (is_fortress_town(G.battle) || did_all_attacking_forces_cross_rivers()) {
+				winner = defender()
+				if (is_fortress_town(G.battle))
+					log(`Fortress Town: ${ROLES[winner]} won.`)
+				else
+					log(`${ROLES[winner]} won: All ${possessive(opponent(winner))} forces crossed rivers.`)
+			} else {
+				winner = initiative()
+				log(`Initiative: ${ROLES[winner]} won.`)
+			}
+
+		}
+	}
+	// RU #41 Fierce Fighting: No pursuit after battle.
+	else if (does_battle_event_have_effect(C_FIERCE_FIGHTING_RU)) {
+		log(`${format_card(C_FIERCE_FIGHTING_RU)}: No pursuit.`)
+		let winner = determine_battle_winner()
+		set_battle_winner(winner)
+		log(`${ROLES[winner]} won.`)
+	}
+	// Decisive battle with pursuit.
+	else {
+		let winner = determine_battle_winner()
+		set_battle_winner(winner)
+		pursuit = true
+	}
+
+	log()
+	battle_entry().pursuit = pursuit
+	end()
+}
+
 /* PURSUIT */
+function is_pursuit(area = G.battle) {
+	return battle_entry(area)?.pursuit ?? false
+}
+
+P.battle_pursuit = script(`
+	set L.winner (battle_winner())
+	// Returns winner of the pursuit in L.$, margin of pursuit victory in L.difference
+	call_simul pursuit { pursuer: L.winner, area: G.battle }
+	if (L.$ === L.winner) {
+		log (ROLES[L.winner] + " won the pursuit.")
+		log (ROLES[opponent(L.winner)] + " must take " + L.difference + " more losses.")
+		goto_active (opponent(L.winner)) assign_pursuit_losses { count: L.difference }
+	} else {
+		log "Pursuit inconclusive!"
+		log ""
+	}
+`)
+
 function pursuit_cavalry(player) {
 	const area = G.pursuit.area
 
@@ -5952,7 +6130,7 @@ function pursuit_cavalry(player) {
 
 	var count = count_sps_of_type(player, FRESH_CAVALRY, area)
 	if (can_apply_event(C_MURATS_CAVALRY))
-		count = apply_event(C_MURATS_CAVALRY, count)
+		count *= 2
 	if (leader_location(L_MURAT) === area)
 		++count
 
@@ -6004,6 +6182,78 @@ P.pursuit = {
 	_end() {
 		delete G.pursuit
 	}
+}
+
+P.assign_pursuit_losses = script(`
+	if (has_fresh_sp(A, G.battle)) {
+		call pursuit_losses { count: L.count }
+	} else {
+		call eliminate_all_sps { area: G.battle }
+	}
+	goto assign_losses_done
+`)
+
+
+P.pursuit_losses = {
+	prompt() {
+		prompt(`Eliminate ${L.count} SPs at ${format_area(G.battle)}.`)
+		eliminate_actions(A, G.battle, ALL_SP_TYPES, null, null, null)
+	},
+	sp(entry) {
+		push_undo()
+		eliminate_sp(entry)
+		if (!has_fresh_sp(A, G.battle) && has_exhausted_sp(A, G.battle))
+			goto("eliminate_all_sps", { area: G.battle })
+		else if (--L.count === 0 || !has_friendly_sp(A, G.battle))
+			end()
+	}
+}
+
+/* VP & INITIATIVE SHIFTS */
+function side_includes_king(player) {
+	return player_battle_data(player)?.king ?? false
+}
+
+function battle_vp_shift(eliminated) {
+	if (eliminated > 11)
+		return 5
+	return BATTLE_VP_TABLE.findIndex(row => row.min <= eliminated && eliminated <= row.max)
+}
+
+P.battle_vp_initiative_shifts = function() {
+	if (is_tied_battle()) {
+		end()
+		return
+	}
+
+	log_h5("VP and Initiative Shifts")
+
+	let winner = battle_winner()
+	let loser = battle_loser()
+	let eliminated = player_battle_data(loser).eliminated
+	let vp_shift = battle_vp_shift(eliminated)
+
+	if (vp_shift > 0)
+		increase_vp(winner, vp_shift)
+	else
+		log(`No VP shift.`)
+
+	if (L.winner !== initiative() || (eliminated > initiative_level() && initiative_level() < 4))
+		shift_initiative(L.winner)
+	else
+		log(`No Initiative shift.`)
+
+	if (side_includes_king(loser)) {
+		if (winner === RUSSIA)
+			log(`Losing force included ${format_leader(L_NAPOLEON)}.`)
+		else
+			log(`Losing force included ${format_leader(L_ALEXANDER)}.`)
+		increase_vp(winner, 1)
+	}
+
+	log()
+	if (!check_sudden_death())
+		end()
 }
 
 // === ATTRITION ===
@@ -7501,18 +7751,29 @@ P.poor_coordination_ru_confirm = new ConfirmEvent(
 P.cavalry_screening = new PlaceOrdersOfType(EVADE, 2, area => has_cavalry(A, area) || has_cossack(A, area))
 
 // RU #31: Stoic Infantry
+function stoic_infantry_count() {
+	return Math.min(2, player_battle_data(RUSSIA)?.stoic_infantry ?? 0, count_sps_of_type(RUSSIA, EXHAUSTED_INFANTRY, G.battle))
+}
+
 C.stoic_infantry = function() { return defender() === RUSSIA && has_infantry(RUSSIA, G.battle) }
 
 P.stoic_infantry = function() {
-	add_persistent_event(C_STOIC_INFANTRY, { count: 0 })
+	player_battle_data(RUSSIA).stoic_infantry = 0
 	goto("stoic_infantry_confirm")
 }
 
 P.stoic_infantry_confirm = new ConfirmEvent(
 	`The first 2 Russian Infantry SPs to become exhausted this battle immediately rally again`,
-	false, // Added separately as it doesn't follow the template
+	false,
 	`hold the line`,
 )
+
+P.stoic_infantry_apply = script(`
+	set L.count (stoic_infantry_count())
+	while (L.count > 0) {
+		call rally_sp { area: G.battle, type: EXHAUSTED_INFANTRY, strength: null, from: null, moving: null }
+	}
+`)
 
 // RU #32: The Artillery Corps
 C.the_artillery_corps = function() { return has_friendly_leader(RUSSIA, G.battle) }
@@ -8025,10 +8286,6 @@ P.cavalry_charge_fr = new ConfirmEvent(
 
 // FR #13: Murat's Cavalry
 C.murats_cavalry = function() { return leader_location(L_MURAT) === G.battle }
-E.murats_cavalry = function(cav_strength) {
-	if (G.pursuit)
-		2 * cav_strength
-}
 
 // TO CHECK: is Murat's leader ability doubled as well?
 P.murats_cavalry = new ConfirmEvent(
@@ -8040,6 +8297,10 @@ P.murats_cavalry = new ConfirmEvent(
 	false,
 	`launch an aggressive cavalry charge under ${format_leader(L_MURAT)}`
 )
+
+P.murats_cavalry_apply = function() {
+	goto("exhaust_sp", { area: G.battle, type: FRESH_CAVALRY, strength: null, from: null, moving: null })
+}
 
 // FR #14: Skillfull Maneuvers
 C.skillfull_maneuvers = function() { return attacker() === FRANCE && count_connections_used(FRANCE, G.battle) > 1 }
@@ -8485,6 +8746,10 @@ P.neys_iii_corps = new ConfirmEvent(
 	false,
 	`commit Ney's III Corps`
 )
+
+P.neys_iii_corps_apply = function() {
+	goto("rally_sp", { area: G.battle, strength: null, from: null, moving: null })
+}
 
 // FR #36: Eugène's IV Corps
 C.eugenes_iv_corps = function() { return leader_location(L_DE_BEAUHARNAIS) === G.battle }

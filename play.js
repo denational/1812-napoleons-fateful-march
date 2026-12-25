@@ -804,11 +804,8 @@ function on_init() {
 // === UPDATE ===
 function on_update() {
 	begin_update()
-
 	update_temp_log()
-
 	reset_render_state()
-
 	update_info()
 	update_tracks()
 	update_sps()
@@ -818,9 +815,7 @@ function on_update() {
 	update_devastation()
 	update_cards()
 	update_attrition_checked()
-
 	define_buttons()
-
 	end_update()
 }
 
