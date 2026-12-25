@@ -2979,6 +2979,7 @@ P.main = script(`
 			call resources_phase
 		} else {
 			call turn
+			finish "WIP" "fuzz test"
 		}
 	}
 	call finish_game
@@ -6650,7 +6651,6 @@ P.attrition = script(`
 	if (can_play_event(C_NAPOLEON_RETURNS_TO_PARIS)) {
 		call_active FRANCE may_play_napoleon_returns_to_paris
 	}
-	finish "WIP" "fuzz test"
 `)
 
 /* EVENTS */
@@ -7072,6 +7072,108 @@ P.assign_attrition_losses = {
 		G.sps = undo.sps
 		G.leaders = undo.leaders
 	}
+}
+
+// === LINES OF COMMUNICATIONS ===
+function update_next_cluster(player, L = G.L[player]) {
+	var cluster = {}
+	cluster.areas = L.clustered.shift()
+	cluster.count = Math.ceil(cluster.areas.length / 2)
+	return cluster
+}
+
+P.lines_of_communications = function() {
+	log_h2("Lines of Communications")
+	goto_simul("check_lines_of_communications")
+}
+
+P.check_lines_of_communications = {
+	_fork(L, player) {
+		var status = check_lines_of_communications(player)
+		// Must remove all.
+		L.unconnected = status.remove
+		// Must remove half (rounded up) from each cluster.
+		L.clustered = status.remove_half
+		L.current_cluster = {}
+		if (L.unconnected.length === 0 && L.clustered.length > 0)
+			L.current_cluster = update_next_cluster(player, L)
+	},
+	prompt() {
+		if (L.unconnected.length > 0) {
+			prompt(`Lines of Communications: Remove depots at ${area_list_and(L.unconnected)}.`)
+			L.unconnected.forEach(area => action_depot(depot_at_area(A, area)))
+		} else if (L.current_cluster?.count > 0) {
+			prompt(`Lines of Communications: Remove ${L.current_cluster.count} depots among ${area_list_and(L.current_cluster.areas)}.`)
+			L.current_cluster.areas.forEach(area => action_depot(depot_at_area(A, area)))
+		} else {
+			prompt(`Lines of Communications: All done.`)
+			button_confirm()
+		}
+	},
+	depot(depot) {
+		const area = depot_area(depot)
+		L.area = area
+		push_undo()
+		delete L.area
+		remove_depot(depot)
+		if (L.unconnected.length > 0) {
+			set_delete(L.unconnected, area)
+			if (L.unconnected.length === 0 && L.clustered.length > 0)
+				L.current_cluster = update_next_cluster(A)
+		} else {
+			set_delete(L.current_cluster.areas, area)
+			if (--L.current_cluster.count === 0 && L.clustered.length > 0)
+				L.current_cluster = update_next_cluster(A)
+		}
+	},
+	_undo(new_L) {
+		add_depot(A, new_L.area)
+		delete new_L.area
+	},
+	confirm() {
+		end_simul()
+	}
+}
+
+// === END OF TURN ===
+P.end_turn = function() {
+	log_h2("End of Turn")
+
+	map_clear(G.battles)
+	G.abilities_used = 0
+
+	// Reset orders.
+	G.orders_by_type.forEach((_, type) => { G.orders_by_type[type].length = 0 })
+	for (let order = FIRST_ORDER; order <= LAST_ORDER; ++order) {
+		if (order_on_map(order))
+			G.orders[order] = POOL
+	}
+	log("Removed all orders.")
+
+	// RU #11 Holy Mother Russia: +1 VP to the side controlling the designated area.
+	if (can_apply_event(C_HOLY_MOTHER_RUSSIA_RU)) {
+		const controller = is_french_controlled(event_keyword(C_HOLY_MOTHER_RUSSIA_RU, "area")) ? FRANCE : RUSSIA
+		log_card(C_HOLY_MOTHER_RUSSIA_RU)
+		increase_vp(controller, 1)
+	}
+
+	// Check French occupation of Moscow.
+	if (G.scenario !== SC_THE_EAGLES_MARCH_ON_SMOLENSK
+		&& has_friendly_sp(FRANCE, S_MOSCOW) && is_area_in_supply(FRANCE, S_MOSCOW)) {
+		log(`France occupies ${format_area(S_MOSCOW)} with an in-supply SP.`)
+		increase_vp(FRANCE, season() === SUMMER ? 1 : 2)
+	}
+
+	// Award VP for having Initiative level 4.
+	if (initiative_level() === 4) {
+		log(`Initiative is at ${ROLES[initiative()]} 4.`)
+		increase_vp(initiative(), 1)
+	}
+
+	map_filter(G.persistent_events, (_, info) => info.remove > turn())
+
+	if (!check_sudden_death())
+		end()
 }
 
 // === EVENTS ===
@@ -9972,6 +10074,103 @@ function update_supply_status(player) {
 	})
 
 	return distance
+}
+
+/* LINES OF COMMUNICATIONS */
+function check_lines_of_communications(player, specific_depot = null) {
+	var sources = supply_sources(player)
+	var depots = all_depots_on_map(player)
+	var status = {
+		connected: [],
+		remove_half: [],
+		remove: depots.slice(),
+	}
+
+	let queue = sources.slice()
+	let distance = []
+	for (let source of sources)
+		map_set(distance, source, 0)
+
+	while (queue.length > 0) {
+		let current = queue.shift()
+
+		// Cannot trace through areas with enemy SPs.
+		// Maximum distance of 4 road connections to the nearest depot.
+		if (has_enemy_sp(player, current) || map_get(distance, current, 999) >= MAX_LOC_DISTANCE)
+			continue
+
+		// Start with a player's supply sources, and traverse the graph using road connections.
+		// Add depots to sources as they are encountered.
+		for (let area of get_road_adjacent(current)) { // Can only trace through road, not track.
+			if (map_get(distance, area, 999) > map_get(distance, current, 999) + 1) {
+				queue.push(area)
+				if (set_has(depots, area) && !set_has(sources, area)) {
+					set_add(sources, area)
+					if (specific_depot !== null && specific_depot === area)
+						return true
+					set_add(status.connected, area)
+					set_delete(status.remove, area)
+					map_set(distance, area, 0)
+				} else {
+					map_set(distance, area, map_get(distance, current, 999) + 1)
+				}
+			}
+		}
+	}
+
+	if (specific_depot !== null)
+		return false
+
+	if (status.remove.length > 0) {
+		let clustered_depots = []
+
+		// TODO: optimize
+		for (let depot of status.remove) {
+			let linkable_depots = get_linkable_depots(player, depot)
+			if (linkable_depots.length > 0) {
+				let cluster = status.remove_half.find(cl => set_has(cl, depot) || linkable_depots.some(a => set_has(cl, a))) ?? null
+				if (cluster !== null) {
+					if (!set_has(cluster, depot))
+						set_add(cluster, depot)
+				} else {
+					let nc = [ depot ]
+					for (let ld of linkable_depots)
+						set_add(nc, ld)
+					status.remove_half.push(nc)
+				}
+				set_add(clustered_depots, depot)
+			}
+		}
+
+		clustered_depots.forEach(depot => set_delete(status.remove, depot))
+	}
+
+	return status
+}
+
+function get_linkable_depots(player, area) {
+	let queue = [ area ]
+	let distance = []
+	let depots = []
+	map_set(distance, area, 0)
+
+	while (queue.length > 0) {
+		let current = queue.shift()
+
+		if (has_enemy_sp(player, current) || map_get(distance, current, 999) >= MAX_LOC_DISTANCE)
+			continue
+
+		for (let adj of get_road_adjacent(current)) {
+			if (map_get(distance, adj, 999) > map_get(distance, current, 999) + 1) {
+				queue.push(adj)
+				if (has_friendly_depot(player, adj))
+					set_add(depots, adj)
+				map_set(distance, adj, map_get(distance, current, 999) + 1)
+			}
+		}
+	}
+
+	return depots
 }
 
 /* MISC */
