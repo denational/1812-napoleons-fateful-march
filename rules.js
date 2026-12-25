@@ -1148,6 +1148,10 @@ function count_fresh_sps(player, area) {
 	return count_sps_callback(player, area, entry => is_fresh_sp_type(sp_type(entry)))
 }
 
+function count_fresh_moving_sps(player, area) {
+	return count_sps_callback(player, area, entry => is_fresh_sp_type(sp_type(entry)) && sp_moving(entry))
+}
+
 function count_exhausted_sps(player, area) {
 	return count_sps_callback(player, area, entry => is_exhausted_sp_type(sp_type(entry)))
 }
@@ -4225,6 +4229,14 @@ function prompt_select_force(action, area, selected) {
 		msg = `Select up to 4 SPs (at least 1) to ${action} from ${format_area(area)}.`
 	}
 
+	if (action === RETREAT_MOVE) {
+		if (L.count > 4 && !any_leader_selected_to_move())
+			msg += ` All SPs in the retreating force beyond the first four fresh SPs will be exhausted.`
+		if (has_enemy_sp(L.destination)
+			&& L.leaders.length === num_leaders_selected_to_move() && L.count === count_sps(A, L.area))
+			msg += ` No valid retreat destination: MUST activate all leaders and SPs.`
+	}
+
 	prompt(msg)
 }
 
@@ -4328,7 +4340,7 @@ function check_platov_restriction(area) {
 	let arr = friendly_sps_at_area(A, area)?.filter(entry => {
 		return sp_moving(entry) && (!is_cavalry(sp_type(entry)) && !is_cossack(sp_type(entry)))
 	})
-	arr.forEach(deactivate_sp)
+	arr.forEach(entry => deactivate_sp(entry))
 }
 
 function can_move_with_selection(action, max = maximum_sps_selectable()) {
@@ -4345,13 +4357,13 @@ function can_move_with_selection(action, max = maximum_sps_selectable()) {
 	case RETREAT_MOVE:
 		if (has_enemy_sp(A, L.destination))
 			return L.leaders.length === num_leaders_selected_to_move() && L.count === count_sps(A, L.area)
-		return (L.retreat_destinations.length > 1 || L.count === count_sps(A, L.area)) && can_alexander_be_babysitted()
+		return (G.next_battle === undefined || L.count === count_sps(A, L.area)) && can_alexander_be_babysitted()
 	}
 	return false
 }
 
 P.select_force = {
-	// L.area, L.destination?, L.retreat_destinations?
+	// L.area, L.destination?
 	_begin() {
 		L.leaders = movable_leaders(A, L.area)
 		init_move(A, L.area)
@@ -5009,7 +5021,7 @@ P.evade = script(`
 			call perform_movement { from: L.area, to: L.destination }
 			call increase_devastation { area: L.area }
 		}
-		goto clear_movement { area: L.area }
+		goto clear_movement { area: L.destination }
 	}
 `)
 
@@ -5357,8 +5369,8 @@ function sort_battles_by_type() {
 	return battles
 }
 
-function update_battle_list(must_execute) {
-	if (must_execute !== undefined) {
+function update_battle_list() {
+	if (G.next_battle !== undefined) {
 		while (L.type < BATTLES_WHERE_BOTH_SIDES_HAVE_LEADERS) {
 			if (L.battles[L.type].length > 0)
 				break
@@ -5409,8 +5421,7 @@ P.resolve_battles = {
 		call("battle")
 	},
 	_resume() {
-		G.battle = -1
-		update_battle_list(L.$)
+		update_battle_list()
 	},
 	confirm() {
 		push_undo()
@@ -5457,15 +5468,14 @@ P.battle = script(`
 		call battle_pursuit
 	}
 	call battle_vp_initiative_shifts
-	finish "WIP" "fuzz test"
 	if (can_apply_event(C_THE_IMPERIAL_GUARD)) {
 		call_active FRANCE apply_event { C_THE_IMPERIAL_GUARD }
 	}
 	call_active (battle_loser()) post_battle_resolution
-	if (battle_events_played(G.battle) > 0) {
+	if (any_post_battle_card_draws()) {
 		call battle_draw_card_to_hand
 	}
-	call increase_devastation_auto
+	call increase_devastation_auto { area: G.battle }
 	goto cleanup_battle
 `)
 
@@ -6238,8 +6248,8 @@ P.battle_vp_initiative_shifts = function() {
 	else
 		log(`No VP shift.`)
 
-	if (L.winner !== initiative() || (eliminated > initiative_level() && initiative_level() < 4))
-		shift_initiative(L.winner)
+	if (winner !== initiative() || (eliminated > initiative_level() && initiative_level() < 4))
+		shift_initiative(winner)
 	else
 		log(`No Initiative shift.`)
 
@@ -6252,6 +6262,141 @@ P.battle_vp_initiative_shifts = function() {
 	}
 
 	log()
+	if (!check_sudden_death())
+		end()
+}
+
+/* RETREAT, LEADER ELIMINATION & DEPOT REMOVAL */
+P.post_battle_resolution = script(`
+	if (has_friendly_sp(A, G.battle)) {
+		call retreat
+	}
+	if (has_friendly_leader(A, G.battle)) {
+		call eliminate_leader { area: G.battle }
+	}
+	if (has_friendly_depot(A, G.battle)) {
+		call remove_depot
+		goto discard_card
+	}
+`)
+
+// Retreat.
+P.retreat = script(`
+	eval { log_h5("Retreat") }
+	while (has_friendly_sp(A, G.battle)) {
+		call select_retreat_destination
+		if (L.$) { // No valid retreat destination.
+			call exhaust_half_sps
+			if (!has_friendly_sp(A, G.battle)) {
+				return
+			} else {
+				set G.next_battle L.destination
+			}
+		}
+		call select_force { area: G.battle }
+		if (count_moving_sps(G.battle) > 4 && !any_leader_selected_to_move()) {
+			call exhaust_excess_sps
+		}
+		call perform_movement { from: G.battle, to: L.destination }
+		call clear_movement { area: L.destination }
+	}
+`)
+
+P.select_retreat_destination = {
+	_begin() {
+		if (retreat_destinations(A, G.battle).length === 0)
+			L.no_valid_destination = 1
+		L.areas = retreat_destinations(A, G.battle, !!L.no_valid_destination)
+	},
+	prompt() {
+		prompt(`Select a destination to retreat from ${format_area(G.battle)}. (${area_list_or(L.areas)})`)
+		L.areas.forEach(action_area)
+	},
+	area(area) {
+		push_undo()
+		L.L.destination = area
+		if (L.no_valid_destination)
+			log(`No valid retreat destination.`)
+		end(L.no_valid_destination)
+	}
+}
+
+P.exhaust_half_sps = script(`
+	eval { log_masked(A, "Exhausted", "Must exhaust half of all fresh SPs at " + format_area(G.battle) + ".") }
+	set L.count (Math.ceil(count_fresh_sps(A, G.battle) / 2))
+	while (L.count > 0) {
+		if (!has_fresh_sp(A, G.battle) && has_fresh_sp(opponent(A), G.battle)) {
+			goto eliminate_all_sps { area: G.battle }
+		} else {
+			call exhaust_sp { area: G.battle, strength: null, from: null, moving: null }
+		}
+		decr L.count
+	}
+	goto assign_losses_done
+`)
+
+P.exhaust_excess_sps = script(`
+	set L.count (4 - count_fresh_sps(A, G.battle))
+	while (L.count < 0) {
+		call exhaust_sp { area: G.battle, strength: null, from: null, moving: 1 }
+		incr L.count
+	}
+`)
+
+/* POST-BATTLE CARD DRAWS */
+function any_post_battle_card_draws() {
+	return num_post_battle_card_draws().some(num => num > 0)
+}
+
+function has_played_battle_card(player) {
+	return battle_entry(G.battle)?.events?.some(card => card_owner(card) === player) ?? false
+}
+
+const POST_BATTLE_CARD_DRAW_EVENTS = array_sort([
+	C_KONSTANTINES_CORPS, C_CAVALRY_CHARGE_RU, C_NAPOLEONS_MARSHALS
+])
+
+function num_post_battle_card_draws() {
+	var num_cards = new_array_fill(ROLES.length, 0)
+
+	for_each_player(player => {
+		if (has_friendly_leader(player, G.battle) && has_played_battle_card(player))
+			++num_cards[player]
+
+		if (battle_winner() === player) {
+			for (let event of POST_BATTLE_CARD_DRAW_EVENTS.filter(card => card_owner(card) === player)) {
+				log(`${format_card(event)}: ${ROLES[player]} draws an additional card.`)
+				++num_cards[player]
+			}
+		}
+	})
+
+	return num_cards
+}
+
+P.battle_draw_card_to_hand = function() {
+	log_h5(`End of Battle`)
+	let count = num_post_battle_card_draws()
+	if (count[RUSSIA] > 0 && count[FRANCE] > 0)
+		goto("draw_card_to_hand", { count, multi_active: 1 })
+	else
+		goto_active(count.findIndex(n => n > 0), "draw_card_to_hand", { count })
+}
+
+/* CLEANUP */
+P.cleanup_battle = function() {
+	if (area_vp(G.battle) > 0 && attacker() === battle_winner()) {
+		log()
+		log(`${ROLES[attacker()]} captured ${format_area(G.battle)}!`)
+		increase_vp(attacker(), area_vp(G.battle))
+	}
+
+	for_each_player(player => G.played_cards[player].length = 0)
+	if (has_battle(G.battle))
+		end_battle(G.battle)
+	G.battle = -1
+	active(initiative())
+
 	if (!check_sudden_death())
 		end()
 }
@@ -6750,6 +6895,13 @@ P.increase_devastation = {
 		log(`Devastation at ${format_area(L.area)} increased to ${devastation(L.area)}.`)
 		end()
 	}
+}
+
+P.increase_devastation_auto = function() {
+	if (devastation(L.area) < 3)
+		increase_devastation(L.area)
+	log(`Devastation at ${format_area(L.area)} increased to ${devastation(L.area)}.`)
+	end()
 }
 
 // Infantry reinforcements.
@@ -8654,6 +8806,7 @@ P.ebles_pontoneers = new ConfirmEvent(
 
 // FR #31: The Imperial Guard
 C.the_imperial_guard = function() { return leader_location(L_NAPOLEON) === G.battle }
+X.the_imperial_guard = function() { return battle_loser() === FRANCE }
 
 P.the_imperial_guard = new ConfirmEvent(
 	[
@@ -8663,6 +8816,38 @@ P.the_imperial_guard = new ConfirmEvent(
 	false,
 	`commit the Imperial Guard`
 )
+
+P.the_imperial_guard_apply = script(`
+	call discard_random_card
+	goto shift_vp { in_favor_of: RUSSIA, amount: 2 }
+`)
+
+P.discard_random_card = {
+	prompt() {
+		if (has_any_card(A)) {
+			prompt_card(`Discard a random card from your hand.`)
+			button_discard()
+		} else {
+			prompt_card(`No cards in hand to discard.`)
+			button_next()
+		}
+	},
+	discard() {
+		clear_undo()
+		// Cannot discard dummy, which is always placed at index 0 since hands are sorted
+		const discarded = random(hand(A).length - 1) + 1
+		discard_card(discarded)
+		log_masked(A, format_i(`Discarded`), format_i(`Discarded a card.`))
+		log_only(A, format_ii(format_card(discarded)))
+		end()
+	},
+	next() {
+		push_undo()
+		logi("Discarded")
+		logii("Nothing")
+		end()
+	}
+}
 
 // FR #32: Delayed Forces -- see RU #40: Delayed Forces
 
@@ -9132,7 +9317,7 @@ function closest_depots_for_retreat(player, area, ignore_enemy_sps = false) {
 		if (closest.some(d => map_get(distance, current, 999) > map_get(distance, d, 999)))
 			return closest
 
-		if (!ignore_enemy_sps && has_enemy_sp(player, current))
+		if (!ignore_enemy_sps && current !== area && has_enemy_sp(player, current))
 			continue
 
 		if (set_has(depots, current))
@@ -9140,7 +9325,7 @@ function closest_depots_for_retreat(player, area, ignore_enemy_sps = false) {
 
 		for (let adj of get_all_adjacent(current)) {
 			if (!map_has(distance, adj) || (map_get(distance, current, 999) + 1 < map_get(distance, adj))) {
-				map_set(distance, adj, map_get(distance, current + 1))
+				map_set(distance, adj, map_get(distance, current, 999) + 1)
 				queue.push(adj)
 			}
 		}
@@ -9150,16 +9335,18 @@ function closest_depots_for_retreat(player, area, ignore_enemy_sps = false) {
 }
 
 // Valid retreat destinations for an area.
-function retreat_destinations(player, area, among = get_all_adjacent(area), ignore_enemy_sps = false) {
+function retreat_destinations(player, area, ignore_enemy_sps = false, among = get_all_adjacent(area)) {
 	const closest_depots = closest_depots_for_retreat(player, area, ignore_enemy_sps)
 	var destinations = []
-	var best
+	var best = 999
 
 	for (var depot of closest_depots) {
 		let distance = []
 		for (let adj of among) {
-			let dist = path_distance(adj, depot, NONE, ignore_enemy_sps, player)
-			set_add(map_get_array(distance, dist), adj)
+			if ((ignore_enemy_sps || !has_enemy_sp(player, adj)) && can_enter(player, adj)) {
+				let dist = path_distance(adj, depot, NONE, ignore_enemy_sps, player)
+				set_add(map_get_array(distance, dist), adj)
+			}
 		}
 
 		// Maps are sorted in ascending order, so the smallest distance (key) is at index 0.
