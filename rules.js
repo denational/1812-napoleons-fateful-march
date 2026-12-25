@@ -1435,9 +1435,9 @@ function set_devastation(area, level = 1) {
 	map_set(G.devastation, area, level)
 }
 
-function increase_devastation(area) {
+function increase_devastation(area, amount) {
 	if (devastation(area) < 3)
-		set_devastation(area, devastation(area) + 1)
+		set_devastation(area, Math.min(3, devastation(area) + amount))
 }
 
 /* CONNECTIONS */
@@ -2645,6 +2645,10 @@ class PlayEvents {
 		return this.events
 	}
 	_begin() {
+		if (!this.all_events(A).some(event => can_play_event(event))) {
+			end()
+			return
+		}
 		L.events = this.all_events(A).filter(event => hand_has(A, event) && can_play_event(event))
 		L.any = false
 	}
@@ -6500,8 +6504,7 @@ P.execute_place_depot_orders = script(`
 		call apply_event { card: C_FREEZING_WEATHER }
 	}
 	call_active (initiative()) execute_place_depot
-	call_active (opponent(initiative())) execute_place_depot
-	finish "WIP" "fuzz test"
+	goto_active (opponent(initiative())) execute_place_depot
 `)
 
 P.execute_place_depot = script(`
@@ -6604,6 +6607,22 @@ function set_attrition_losses_remaining(amount = 1) {
 	G.attrition.losses_remaining = amount
 }
 
+function set_attrition_cancels_remaining(amount = 1) {
+	G.attrition.cancels_remaining = amount
+	apply_attrition_cancels()
+}
+
+function apply_attrition_cancels() {
+	while (attrition_losses_remaining() > 0 && G.attrition.cancels_remaining > 0) {
+		--G.attrition.cancels_remaining
+		--G.attrition.losses_remaining
+	}
+}
+
+function set_attrition_devastation(amount = 1) {
+	G.attrition.devastation = amount
+}
+
 function attrition_devastation_increase() {
 	return G.attrition.devastation
 }
@@ -6616,6 +6635,279 @@ function attrition_num_sps_affected() {
 	return G.attrition.num_sps_affected
 }
 
+/* ATTRITION PHASE */
+P.attrition = script(`
+	eval { log_h2("Attrition") }
+	call change_orders
+	if (can_apply_event(C_FREEZING_WEATHER)) {
+		log "France may not use Forage orders this turn."
+	}
+	call_active (opponent(initiative())) attrition_events
+	call_active (initiative()) attrition_events
+	call roll_weather_die
+	call_active (opponent(initiative())) do_attrition
+	call_active (initiative()) do_attrition
+	if (can_play_event(C_NAPOLEON_RETURNS_TO_PARIS)) {
+		call_active FRANCE may_play_napoleon_returns_to_paris
+	}
+	finish "WIP" "fuzz test"
+`)
+
+/* EVENTS */
+const ATTRITION_EVENTS = [
+	array_sort([ C_OVERSTRETCHED_LOGISTICS, C_DEVASTATED_LANDSCAPE, C_DISEASE_AND_STARVATION, C_COSSACK_PATROLS ]),
+	[ C_MUCH_NEEDED_VICTUALS ]
+]
+
+P.attrition_events = new PlayEvents(ATTRITION_EVENTS)
+
+/* ROLL WEATHER DIE */
+function summer_weather_die_result(player, roll) {
+	switch(roll) {
+	case 1: return -2
+	case 2: return -1
+	case 3:
+		if (player === RUSSIA)
+			return -1
+		else
+			return 0
+	case 4: return 0
+	case 5: return 1
+	case 6: return 1
+	}
+}
+
+function winter_weather_die_result(player, roll) {
+	switch(roll) {
+	case 1: return -1
+	case 2: return 0
+	case 3:
+		if (player === RUSSIA)
+			return 0
+		else
+			return 1
+	case 4: return 1
+	case 5: return 2
+	case 6: return 3
+	}
+}
+
+function weather_result(player) {
+	const f = season() === SUMMER ? summer_weather_die_result : winter_weather_die_result
+	return f(player, G.weather_roll)
+}
+
+function log_weather_roll() {
+	log(`Weather Roll ${G.weather_roll}.`)
+	var result = weather_result(NONE)
+	if (G.weather_roll !== 3) {
+		logi(`${result >= 0 ? "+" : ""}${result} to Modified Size`)
+	} else {
+		if (season() === SUMMER) {
+			logi(`Russia: -1 to Modified Size`)
+			logi(`France: +0 to Modified Size`)
+		} else {
+			logi(`Russia: +0 to Modified Size`)
+			logi(`France: +1 to Modified Size`)
+		}
+	}
+}
+
+P.roll_weather_die = function() {
+	log_h3("Roll Weather Die")
+	G.weather_roll = roll_d6()
+	log_weather_roll()
+	end()
+}
+
+/* PERFORM ATTRITION */
+function attrition_result_name(modified_size, distance_to_nearest_depot) {
+	let result = lookup_attrition_table(modified_size, distance_to_nearest_depot)
+	// The lookup returns an array of length 2: [<num. attrition losses>, <increase in devastation>]
+	return `${result[0]}${"D".repeat(result[1])}`
+}
+
+function lookup_attrition_losses(modified_size, distance_to_nearest_depot) {
+	return lookup_attrition_table(modified_size, distance_to_nearest_depot)[0]
+}
+
+function lookup_attrition_devastation(modified_size, distance_to_nearest_depot) {
+	return lookup_attrition_table(modified_size, distance_to_nearest_depot)[1]
+}
+
+function modified_size(player, area) {
+	var size = 0
+
+	size += count_sps(player, area)
+	size += weather_result(player)
+
+	// Key City: -3 to modified size.
+	if (is_key_city(area))
+		size -= 3
+
+	// RU #30, RU #46: Double effect of devastation, but exclusive.
+	if (can_apply_event(C_DEVASTATED_LANDSCAPE) || can_apply_event(C_DEVASTATED_COUNTRYSIDE))
+		size += 2 * devastation(area)
+	else
+		size += devastation(area)
+
+	// Leader abilities.
+	if (player === FRANCE && leader_location(L_MURAT) === area) // Applies even if not seniormost.
+		++size
+	if (player === RUSSIA && seniormost_leader(player, area) === L_TORMASOV)
+		size -= 2
+
+	return Math.max(0, size)
+}
+
+function log_attrition_info(player, area) {
+	log_h4(`${format_area(area)}`, player)
+	var size = modified_size(player, area)
+	var distance_to_nearest_depot = supply_status(player, area)
+	var weather_effect = weather_result(player)
+
+	log_only(player, `Modified Size: ${size}`)
+	log_only(player, format_i(`+${count_sps(player, area)} SPs`))
+	log_only(player, format_i(`${weather_effect >= 0 ? "+" : ""}${weather_effect} Weather`))
+
+	if (is_key_city(area))
+		log_only(player, format_i(`-3 Key City`))
+
+	if (can_apply_event(C_DEVASTATED_LANDSCAPE)) {
+		log_only(player, format_i(format_card(C_DEVASTATED_LANDSCAPE)))
+		log_only(player, format_i(`+${2 * devastation(area)} Devastation`))
+	} else if (can_apply_event(C_DEVASTATED_COUNTRYSIDE)) {
+		log_only(player, format_i(format_card(C_DEVASTATED_COUNTRYSIDE)))
+		log_only(player, format_i(`+${2 * devastation(area)} Devastation`))
+	} else if (devastation(area) > 0) {
+		log_only(player, format_i(`+${devastation(area)} Devastation`))
+	}
+
+	if (player === FRANCE && leader_location(L_MURAT) === area)
+		log_only(player, format_i(`+1 ${format_leader(L_MURAT)}`))
+
+	if (player === RUSSIA && is_seniormost_leader(L_TORMASOV, area))
+		log_only(player, format_i(`-2 ${format_leader(L_TORMASOV)}`))
+
+	log(`Distance to nearest Depot: ${distance_to_nearest_depot}`)
+	if (player === FRANCE && can_apply_event(C_OVERSTRETCHED_LOGISTICS))
+		logi(`+1 ${format_card(C_OVERSTRETCHED_LOGISTICS)}`)
+
+	var supply_string = distance_to_nearest_depot <= MAX_SUPPLY_DISTANCE ? distance_to_nearest_depot : "OOS"
+
+	log_only(player, `Attrition ${size} &times; ${supply_string} : ${attrition_result_name(size, distance_to_nearest_depot)}`)
+	log()
+}
+
+function areas_with_manual_attrition_resolution(player) {
+	var areas = []
+	areas_with_sps(player).forEach(area => {
+		// FR #45 Much Needed Victuals: Attrition is not checked in the area it was executed
+		if (can_apply_event(C_MUCH_NEEDED_VICTUALS, area))
+			return
+
+		var ms = modified_size(player, area)
+		var dist = supply_status(player, area)
+
+		if (lookup_attrition_losses(ms, dist) === 0 && lookup_attrition_devastation(ms, dist) === 0)
+			set_add(G.attrition_checked, area)
+		else
+			set_add(areas, area)
+	})
+	return areas
+}
+
+P.do_attrition = {
+	_begin() {
+		update_supply(A)
+		L.areas = areas_with_manual_attrition_resolution(A)
+		reset_attrition()
+	},
+	prompt() {
+		if (L.areas.length > 0) {
+			prompt(`Select next area to check attrition. (${area_list_or(L.areas)})`)
+			L.areas.forEach(action_area)
+		} else {
+			prompt(`Check attrition: All done.`)
+			button_confirm()
+		}
+	},
+	area(area) {
+		push_undo()
+		set_delete(L.areas, area)
+		call("perform_attrition", { area })
+	},
+	confirm() {
+		clear_undo()
+		end()
+	}
+}
+
+function find_attrition_losses_remaining(player, area) {
+	var ms = modified_size(player, area)
+	var dist = supply_status(player, area)
+	return Math.min(count_sps(player, area), lookup_attrition_losses(ms, dist))
+}
+
+function find_attrition_devastation(player, area) {
+	return lookup_attrition_devastation(modified_size(player, area), supply_status(player, area))
+}
+
+P.perform_attrition = script(`
+	eval {
+		init_attrition()
+		set_attrition_losses_remaining(find_attrition_losses_remaining(A, L.area))
+		set_attrition_devastation(find_attrition_devastation(A, L.area))
+	}
+	if (has_order_of_type(A, FORAGE, L.area) && (A !== FRANCE || !can_apply_event(C_FREEZING_WEATHER))) {
+		call reveal_forage_order { area: L.area }
+	}
+	if (attrition_losses_remaining() > 0) {
+		call assign_attrition_losses { areas: L.area }
+	}
+	if (attrition_devastation() > 0) {
+		set L.cannot_increase_further (devastation(L.area) + attrition_devastation() > 3)
+		call increase_devastation { area: L.area, amount: attrition_devastation() }
+		eval { set_attrition_devastation(0) }
+		if (L.cannot_increase_further) {
+			eval {
+				set_attrition_losses_remaining(1)
+				apply_attrition_cancels()
+			}
+			if (attrition_losses_remaining() > 0 && has_friendly_sp(A, L.area)) {
+				call assign_attrition_losses { areas: L.area }
+			}
+		}
+	}
+	eval {
+		log_attrition()
+		set_add(G.attrition_checked, L.area)
+		reset_attrition()
+	}
+`)
+
+/* REVEAL FORAGE ORDER */
+P.reveal_forage_order = {
+	prompt() {
+		prompt(`Reveal Forage order to reduce Attrition losses by 2?`)
+		order_actions(order => order_type(order) === FORAGE, L.area)
+		button_pass()
+	},
+	order(order) {
+		push_undo()
+		remove_order(order)
+		log(`Revealed Forage order.`)
+		logi(`-2 Attrition losses`)
+		set_attrition_cancels_remaining(2)
+		end()
+	},
+	pass() {
+		push_undo()
+		end()
+	}
+}
+
+/* ASSIGN ATTRITION LOSSES */
 function must_assign_cavalry_attrition_loss(player, areas) {
 	return attrition_num_sps_affected() % 3 === 2
 	&& !has_assigned_cavalry_loss()
@@ -7046,20 +7338,21 @@ P.eliminate_sp = new SPOperation(
 )
 
 P.increase_devastation = {
-	// L.area
+	// L.area, L.amount = 1
 	_begin() {
 		if (devastation(L.area) === 3)
 			end()
+		L.amount ??= 1
 	},
 	prompt() {
-		prompt_card(`Increase devastation at ${format_area(L.area)} to ${devastation(L.area) + 1}.`)
+		prompt_card(`Increase devastation at ${format_area(L.area)} to ${devastation(L.area) + L.amount}.`)
 		action_area(L.area)
 		button_confirm()
 	},
 	confirm() { this.area() },
 	area(_) {
 		push_undo()
-		increase_devastation(L.area)
+		increase_devastation(L.area, L.amount)
 		log(`Devastation at ${format_area(L.area)} increased to ${devastation(L.area)}.`)
 		end()
 	}
@@ -7847,6 +8140,44 @@ P.flying_columns = script(`
 
 P.flying_columns_place = new PlaceOrdersOfType(COSSACK_RAID, 2, area => has_cossack(RUSSIA, area))
 
+// RU #21: Overstretched Logistics
+P.overstretched_logistics = script(`
+	call overstretched_logistics_confirm
+	goto_active FRANCE resolve_event { card: C_OVERSTRETCHED_LOGISTICS }
+`)
+
+P.overstretched_logistics_confirm = new ConfirmEvent(
+	`Confirm event play? (cannot be undone)`,
+	false,
+	`confirm play of ${format_card(C_OVERSTRETCHED_LOGISTICS)}`
+)
+
+P.overstretched_logistics_resolve = {
+	inactive: "contend with poor logistics",
+	prompt() {
+		var msg = `Add 1 to distance when checking Attrition this turn.`
+		const depots = all_depots_on_map(A)
+		if (depots.length > 0) {
+			msg = `Remove a depot marker or ` + msg[0].toLowerCase() + msg.substring(1)
+			depots.forEach(action_depot)
+		}
+		prompt_card(msg)
+		button("add_1_to_attrition_distance")
+	},
+	depot(depot) {
+		push_undo()
+		log(`Removed a depot from ${format_area(depot_area(depot))}`)
+		remove_depot(depot)
+		end()
+	},
+	add_1_to_attrition_distance() {
+		push_undo()
+		add_persistent_event(C_OVERSTRETCHED_LOGISTICS)
+		log(`France adds 1 to the distance to the nearest depot when checking Attrition.`)
+		end()
+	}
+}
+
 // RU #22: City Ablaze!
 P.city_ablaze_warn = new ConfirmEvent(
 	`Russia may play ${format_card(C_CITY_ABLAZE)}. Confirm move?`,
@@ -8075,6 +8406,68 @@ P.poor_coordination_ru_confirm = new ConfirmEvent(
 
 // RU #29: Cavalry Screening
 P.cavalry_screening = new PlaceOrdersOfType(EVADE, 2, area => has_cavalry(A, area) || has_cossack(A, area))
+
+// RU #30: Devastated Landscape
+P.devastated_landscape = script(`
+	call devastated_landscape_confirm
+	eval { add_persistent_event(C_DEVASTATED_LANDSCAPE) }
+	goto_simul devastated_landscape_execute
+`)
+
+P.devastated_landscape_confirm = new ConfirmEvent(
+	`Confirm event play? (cannot be undone)`,
+	false,
+	`leave behind barren lands`
+)
+
+// NOTE: event_done has to use 'call' since the script runs forked.
+P.devastated_landscape_execute = script(`
+	call remove_all_forage_orders
+	call devastated_landscape_effect_confirm
+	call event_done { card: C_DEVASTATED_LANDSCAPE }
+`)
+
+P.remove_all_forage_orders = {
+	_begin() {
+		L.orders = placed_orders(FORAGE).filter(order => order_owner(order) === A)
+		L.removed = []
+		log("Removed Forage orders")
+	},
+	prompt() {
+		if (L.orders.length > 0) {
+			prompt_card(`Remove all Forage orders from ${area_list_and(L.orders.map(order_location))}.`, C_DEVASTATED_LANDSCAPE)
+			L.orders.forEach(action_order)
+		} else {
+			prompt_card(`No Forage orders on map to remove.`, C_DEVASTATED_LANDSCAPE)
+			button_next()
+		}
+	},
+	order(order) {
+		L.removed.push(order_location(order))
+		push_undo()
+		logi(format_area(order_location(order)))
+		remove_order(order)
+		set_delete(L.orders, order)
+		if (L.orders.length === 0)
+			end()
+	},
+	next() {
+		push_undo()
+		logi("Nothing")
+		end()
+	},
+	_undo(new_L) {
+		if (new_L.removed.length > 0)
+			place_order_of_type(A, FORAGE, new_L.removed.pop())
+		G.temp_log[A].pop()
+	}
+}
+
+P.devastated_landscape_effect_confirm = new ConfirmEvent(
+	`The effect of all Devastation markers is doubled this turn.`,
+	false,
+	`suffer from scorched earth`
+)
 
 // RU #31: Stoic Infantry
 function stoic_infantry_count() {
@@ -8328,6 +8721,72 @@ P.exhausted_horses_confirm_effect = new ConfirmEvent(
 	"suffer horrible losses among the horses"
 )
 
+// RU #44: Disease & Starvation
+function eliminate_all_exhausted_sps(player, area) {
+	let entries = friendly_sps_at_area(player, area).filter(entry => is_exhausted_sp_type(sp_type(entry)))
+	if (entries)
+		entries.forEach(entry => eliminate_sp(entry, sp_num(entry)))
+	if (has_friendly_leader(player, area))
+		leaders_at_area.forEach(leader => eliminate_leader(leader))
+}
+
+P.disease_and_starvation = {
+	_begin() {
+		L.count = 4
+		L.areas = filter_areas(area => devastation(area) >= 2 && has_friendly_sp(FRANCE, area))
+	},
+	prompt() {
+		if (L.areas.length > 0) {
+			prompt_card(`Select an area with a Devastation level of 2 or more to eliminate ${L.count} exhausted SPs. (${area_list_or(L.areas)})`)
+			L.areas.forEach(action_area)
+		} else {
+			prompt_card(`No more areas with a Devastation level of 2 or more to eliminate French SPs.`)
+			button_confirm()
+		}
+	},
+	area(area) {
+		clear_undo()
+		set_delete(L.areas, area)
+		const count = count_exhausted_sps(FRANCE, area)
+		logi(format_area(area))
+		if (L.count >= count) {
+			logii(`${count} Exh. SPs`)
+			L.count -= count
+			eliminate_all_exhausted_sps(FRANCE, area)
+			if (!check_sudden_death() && L.count === 0)
+				end()
+		} else {
+			logii(`${L.count} Exh. SPs`)
+			goto_active(FRANCE, "disease_and_starvation_choose", { area, count: L.count })
+		}
+	},
+	done() {
+		if (L.count === 4)
+			logi(`Nothing`)
+		end()
+	}
+}
+
+P.disease_and_starvation_choose = {
+	// L.area, L.count
+	prompt() {
+		prompt_card(`Eliminate ${L.count} exhausted SPs at ${format_area(L.area)}.`)
+		eliminate_actions(A, L.area, EXHAUSTED_SP_TYPES, null, null, null)
+	},
+	sp(entry) {
+		push_undo()
+		eliminate_sp(entry)
+		if (!has_friendly_sp(A, sp_area(entry))) {
+			leaders_at_area(A, L.area)?.forEach(eliminate_leader)
+			if (!check_sudden_death())
+				end()
+			return
+		}
+		if (--L.count === 0)
+			end()
+	}
+}
+
 // RU #45: Poor Logistics (must-play event)
 P.poor_logistics = new ConfirmEvent(
 	"This turn, Russia may not use Place Depot orders.",
@@ -8414,6 +8873,67 @@ P.disorderly_march_confirm_effect = new ConfirmEvent(
 	true,
 	"suffer from poor march discipline"
 )
+
+// RU #49: Cossack Patrols
+function areas_with_cossack_sps() {
+	var areas = []
+	map_for_each(G.sps, (area) => {
+		if (has_cossack(RUSSIA, area))
+			set_add(areas, area)
+	})
+	return areas
+}
+
+function cossack_patrols_areas() {
+	var areas = []
+	areas_with_cossack_sps().forEach(area => {
+		get_all_adjacent(area).forEach(adj => {
+			if (has_exhausted_sp(FRANCE, adj) || has_order_of_type(FRANCE, FORAGE, adj))
+				set_add(areas, adj)
+		})
+	})
+	return areas
+}
+
+P.cossack_patrols = script(`
+	call cossack_patrols_confirm
+	goto_active FRANCE resolve_event { card: C_COSSACK_PATROLS }
+`)
+
+P.cossack_patrols_confirm = new ConfirmEvent(
+	`Confirm event play? This will reveal the location of your Cossack SPs. (cannot be undone)`,
+	false,
+	`play ${format_card(C_COSSACK_PATROLS)}`
+)
+
+P.cossack_patrols_resolve = script(`
+	set L.areas (cossack_patrols_areas())
+	while (L.areas.length > 0) {
+		call cossack_patrols_select { areas: L.areas }
+		set L.area L.$
+		eval { delete L.$ }
+		if (has_exhausted_sp(A, L.area)) {
+			call eliminate_sp { area: L.area, types: EXHAUSTED_SP_TYPES }
+		}
+		if (has_order_of_type(A, FORAGE, L.area)) {
+			call remove_all_orders { area: L.area, type: FORAGE }
+		}
+		eval { set_delete(L.areas, L.area) }
+	}
+	goto event_done { card: C_COSSACK_PATROLS }
+`)
+
+P.cossack_patrols_select = {
+	// L.areas
+	prompt() {
+		prompt_card(`Select next area to execute event: ${area_list_or(L.areas)}.`)
+		L.areas.forEach(action_area)
+	},
+	area(area) {
+		push_undo()
+		end(area)
+	}
+}
 
 // RU #50: Crumbling Cohesion
 C.crumbling_cohesion = function() { return attacker() === RUSSIA }
@@ -9269,6 +9789,26 @@ P.chaotic_food_distribution = script(`
 	goto draw_card_to_hand
 `)
 
+// FR #45: Much Needed Victuals
+function count_exhausted_infantry(player, area) {
+	return count_sps_callback(player, area, entry => is_infantry(sp_type(entry)) && is_exhausted_sp_type(sp_type(entry)))
+}
+
+X.much_needed_victuals = function(area) { return event_keyword(C_MUCH_NEEDED_VICTUALS, "area") === area }
+
+P.much_needed_victuals = script(`
+	call remove_depot { return: 1 }
+	set L.area L.$
+	eval { delete L.$ }
+	if (L.area > -1) {
+		set L.count 2
+		while (L.count > 2 && count_exhausted_infantry(A, L.area) > 0) {
+			call rally_sp { area: L.area, types: EXHAUSTED_SP_TYPES.filter(type => is_infantry(type)) }
+			decr L.count
+		}
+	}
+`)
+
 // FR #46: Energetic Leadership
 P.may_play_energetic_leadership = new MayPlayEvent(
 	C_ENERGETIC_LEADERSHIP,
@@ -9298,6 +9838,11 @@ P.inferior_musketry = new ConfirmEvent(
 )
 
 // FR #48: Napoléon Returns to Paris
+P.may_play_napoleon_returns_to_paris = new MayPlayEvent(
+	C_NAPOLEON_RETURNS_TO_PARIS,
+	`to send ${format_leader(L_NAPOLEON)} back to France with no penalty`
+)
+
 P.napoleon_returns_to_paris = function() {
 	goto("leader_goes_home", { leader: L_NAPOLEON })
 }
