@@ -400,20 +400,12 @@ function defender(area = V.battle) {
 	return defender_data(area)?.player ?? -1
 }
 
-function is_attacker(player = A, area = V.battle) {
+function is_attacker(player, area = V.battle) {
 	return player > -1 && attacker(area) === player
 }
 
-function is_defender(player = A, area = V.battle) {
-	return player > -1 && defender(area) === player
-}
-
-function player_battle_data(player = A, area = V.battle) {
-	return is_attacker(player, area) ? attacker_data(area) : defender_data(area)
-}
-
-function player_forces(player = A, area = V.battle) {
-	return player_battle_data(player, area)?.forces ?? null
+function is_battle_event_active(event, area = V.battle) {
+	return set_has(battle_entry(area).events, event)
 }
 
 /* MISC */
@@ -965,10 +957,6 @@ function populate_sp(entry, id, parent_action, parent_id) {
 	// Reset flag each render
 	lookup_sp(id).my_strength = FULL_STRENGTH
 	lookup_sp(id).am_moving = sp_moving(entry)
-}
-
-function is_battle_event_active(event, area = G.battle) {
-	return set_has(battle_entry(area).events, event)
 }
 
 function populate_half_strength(player, parent_id, half_strength = true, count = 1) {
