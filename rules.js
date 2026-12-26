@@ -928,7 +928,7 @@ function order_on_map(order) {
 
 function areas_with_orders(player) {
 	let areas = []
-	for (let order = first_order(player); order < last_order(player); ++order) {
+	for (let order = first_order(player); order <= last_order(player); ++order) {
 		if (order_on_map(order))
 			set_add(areas, order_location(order))
 	}
@@ -1496,7 +1496,7 @@ function roll_battle_die(player) {
 }
 
 function roll_russian_battle_die() {
-	if (seniormost_leader(RUSSIA, G.current_battle) === L_KUTUZOV) {
+	if (seniormost_leader(RUSSIA, G.battle) === L_KUTUZOV) {
 		log(`${format_leader(L_KUTUZOV)}: Roll is automatically a 1.`)
 		return 1
 	}
@@ -1796,9 +1796,59 @@ function filter_leaders(role) {
 }
 
 /* SPs */
+function sp_exists(sp) {
+	return sps_at_area(sp_area(sp))?.some(s => {
+		return sp_player(sp) === sp_player(s)
+		&& sp_type(sp) === sp_type(s)
+		&& sp_strength(sp) === sp_strength(s)
+		&& sp_from(sp) === sp_from(s)
+		&& sp_moving(sp) === sp_moving(s)
+	}) ?? false
+}
+
+function set_visible_sp(player, area) {
+	var entries = map_get_array(G.visible, area)
+	var entry = entries.find(s => sp_player(s) === player) ?? null
+	if (entry !== null && sp_exists(entry))
+		return entry
+	var sp = map_get(G.sps, area).find(s => sp_player(s) === player) ?? null
+	if (entry !== null)
+		set_delete(entries, entry)
+	if (sp !== null) {
+		set_add(entries, sp)
+		return sp
+	}
+	return -1
+}
+
+function get_visible_sp(player, area) {
+	return map_get(G.visible, area)?.find(sp => sp_player(sp) === player) ?? -1
+}
+
+function is_visible_sp(sp) {
+	var vsp = get_visible_sp(sp_player(sp), sp_area(sp))
+	if (vsp === -1)
+		return false
+	return sp_type(vsp) === sp_type(sp)
+	&& sp_strength(vsp) === sp_strength(sp)
+	&& sp_from(vsp) === sp_from(sp)
+	&& sp_moving(vsp) === sp_moving(sp)
+}
+
+function update_visible_sps() {
+	for_each_player(player => map_for_each(G.sps, area => set_visible_sp(player, area)))
+}
+
 function filter_sps(role) {
-	// TODO
-	return G.sps
+	var filtered_sps = object_copy(G.sps)
+	map_for_each(G.sps, (area, sps) => {
+		for (let sp of sps) {
+			if (sp_player(sp) === role || is_visible_sp(sp))
+				continue
+			set_delete(map_get(filtered_sps, area), sp)
+		}
+	})
+	return filtered_sps
 }
 
 // === ACTION/BUTTON WRAPPERS AND GENERATORS ===
@@ -2129,10 +2179,6 @@ function on_setup(scenario, options) {
 	// Has France ever occupied Moscow during the game.
 	G.has_france_occupied_moscow = (scenario === SC_THE_RETREAT_OF_THE_GRANDE_ARMEE)
 
-	// The visible SP that each player may see in stacks without leaders.
-	// (i.e. top of the stack in a physical game)
-	G.visible = []
-
 	// TODO: Optimize G.supply by bitpacking each player's supply into a single array.
 	update_supply()
 
@@ -2144,6 +2190,11 @@ function on_setup(scenario, options) {
 	// Log reminders and run scenario setup.
 	log_special_and_optional_rules()
 	setup_scenario()
+
+	// The visible SP that each player may see in stacks without leaders.
+	// (i.e. top of the stack in a physical game)
+	G.visible = []
+	update_visible_sps()
 
 	call("main")
 }
@@ -11522,7 +11573,9 @@ exports.action = function (state, role, verb, noun) {
 	if (this_state && typeof this_state[verb] === "function") {
 		this_state[verb](noun)
 		_run()
-	} else if (verb === "undo" && ((is_multi_active() && G.undo[R].length > 0) || (!is_multi_active() && G.undo.length > 0))) {
+		update_visible_sps()
+	} else if (verb === "undo"
+		&& ((is_multi_active() && G.undo[R].length > 0) || (!is_multi_active() && G.undo.length > 0))) {
 		pop_undo()
 	} else {
 		throw new Error("Invalid action: " + verb)
