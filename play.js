@@ -416,6 +416,28 @@ function player_forces(player = A, area = V.battle) {
 	return player_battle_data(player, area)?.forces ?? null
 }
 
+/* MISC */
+const PHASE_BATTLES_PHASE = "battles_phase"
+const PHASE_ATTRITION = "attrition"
+
+function phase() {
+	return V.phase
+}
+
+function is_order_phase() {
+	return [FORCED_MARCH, CAVALRY_PATROLS, MARCH, EVADE, RALLY, COSSACK_RAID, PLACE_DEPOT].includes(phase())
+}
+
+function current_order_type(p = phase()) {
+	if (!is_order_phase())
+		return -1
+	if (p === PHASE_BATTLES_PHASE)
+		return DEFEND
+	if (p === PHASE_ATTRITION)
+		return FORAGE
+	return phase()
+}
+
 // === LEADER BITPACKING ===
 /*
 	--- Schema ---
@@ -821,12 +843,14 @@ function on_update() {
 
 /* LOG */
 // TODO: Check on compatibility.
+// TODO: Reset world state. (breaks log boxes after G.temp_log is flushed)
 function update_temp_log() {
 	if (is_observer(R) || V.temp_log?.length === 0)
 		return
 	const log = document.getElementById("log")
-	for (let s of V.temp_log)
-		log.appendChild(on_log(s))
+	V.temp_log.forEach((s, ix) => {
+		log.appendChild(on_log(s, V.log.length + ix))
+	})
 	scroll_log_to_end()
 }
 
@@ -877,11 +901,11 @@ function update_tracks() {
 	populate("track-time", V.end_turn, "time", 1)
 
 	// VP
-	update_keyword("vp", 0, vp_advantage())
+	update_keyword("vp", 0, abbreviation(vp_advantage()))
 	populate("track-vp", Math.min(20, Math.max(0, Math.abs(V.vp))), "vp", 0)
 
 	// Initiative
-	update_keyword("initiative", 0, initiative())
+	update_keyword("initiative", 0, abbreviation(initiative()))
 	populate("track-initiative", Math.abs(V.initiative), "initiative", 0)
 }
 
@@ -904,16 +928,18 @@ function update_leaders() {
 		} else if (area === POOL) {
 			populate(pool_leaders(side), 0, "leader", leader)
 		} else {
-			if (leader_moving(leader) && V.move?.path?.length === 1) {
-				update_position("move", 0, move_offset_x(area), move_offset_y(area))
-				populate("move", 0, "leader", leader)
-				continue
+			if (R === side || leader === seniormost_leader(side, area)) {
+				if (leader_moving(leader) && (phase() === EVADE || phase() === PHASE_BATTLES_PHASE || V.move?.path?.length === 1)) {
+					update_position("move", 0, move_offset_x(area), move_offset_y(area))
+					populate("move", 0, "leader", leader)
+					continue
+				}
+				const from = leader_from(leader)
+				if (!has_battle(area) || from === area)
+					populate("area_stack", area, "leader", leader)
+				else
+					populate("connection_stack", find_connection(from, area), "leader", leader)
 			}
-			const from = leader_from(leader)
-			if (!has_battle(area) || from === area)
-				populate("area_stack", area, "leader", leader)
-			else
-				populate("connection_stack", find_connection(from, area), "leader", leader)
 		}
 	}
 }
@@ -941,6 +967,10 @@ function populate_sp(entry, id, parent_action, parent_id) {
 	lookup_sp(id).am_moving = sp_moving(entry)
 }
 
+function is_battle_event_active(event, area = G.battle) {
+	return set_has(battle_entry(area).events, event)
+}
+
 function populate_half_strength(player, parent_id, half_strength = true, count = 1) {
 	let sp = lookup_sp(parent_id)
 
@@ -950,10 +980,10 @@ function populate_half_strength(player, parent_id, half_strength = true, count =
 	if (
 		player === FRANCE
 		&& map_has(V.battles, sp.my_area)
-		// && (
-		//	(is_battle_event_active(sp.my_area, C_SKILLFULL_MANEUVERS) && get_event_keyword(C_SKILLFULL_MANEUVERS, "cancels") !== "river")
-		//	|| is_battle_event_active(sp.my_area, C_EBLES_PONTONEERS)
-		// )
+		&& (
+			(is_battle_event_active(C_SKILLFULL_MANEUVERS, sp.my_area) && event_keyword(C_SKILLFULL_MANEUVERS, "cancels") !== "river")
+			|| is_battle_event_active(C_EBLES_PONTONEERS, sp.my_area)
+		)
 	) {
 		--count
 	}
@@ -996,9 +1026,8 @@ function update_sps() {
 
 			update_sp_type(id, type)
 
-			if (moving && V.move?.path?.length === 1) {
+			if (moving && (phase() === EVADE || phase() === PHASE_BATTLES_PHASE || V.move?.path?.length === 1)) {
 				update_position("move", 0, move_offset_x(area), move_offset_y(area))
-
 				if (R === player || !any_leader_moving(player, area))
 					populate_sp(entry, id, "move", 0)
 			} else if (!has_battle(area) || from === area) {
@@ -1011,7 +1040,6 @@ function update_sps() {
 			} else {
 				if (R === player || !has_leader_on_connection(player, from, area))
 					populate_sp(entry, id, "connection_stack", find_connection(from, area))
-
 				if (is_attacker(player, area) && is_river_crossing(from, area))
 					river_crossing = true
 			}
