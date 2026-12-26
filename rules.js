@@ -2757,7 +2757,7 @@ class PlayEvents {
 			return
 		}
 		L.events = this.all_events(A).filter(event => hand_has(A, event) && can_play_event(event))
-		L.any = false
+		L.any = FALSE
 	}
 	prompt() {
 		if (L.events.length > 0) {
@@ -2774,7 +2774,7 @@ class PlayEvents {
 	card(card) {
 		push_undo()
 		set_delete(L.events, card)
-		L.any = true
+		L.any = TRUE
 		call("event", { card })
 	}
 	done() {
@@ -2966,7 +2966,7 @@ class MayPlayEvent {
 	pass() {
 		push_undo()
 		if (this.return)
-			L.L.$ = true
+			L.L.$ = TRUE
 		end()
 	}
 }
@@ -4117,6 +4117,7 @@ P.do_place_orders = {
 	},
 	_finish_state() {
 		clear_undo()
+		log(`${ROLES[A]} placed ${L.orders_placed.length} orders.`)
 		L.orders_placed.length = 0
 		end_simul()
 	}
@@ -4288,6 +4289,7 @@ class OrderChange {
 		mark_ability_used(this.leader)
 		L.used_leaders.push(this.leader)
 		set_delete(L.eligible_leaders, this.leader)
+		log(`${format_leader(this.leader)} at ${format_area(leader_location(this.leader))}`)
 		if (L.eligible_leaders.length > 0)
 			goto_local_state(A, "select_next_leader")
 	}
@@ -4332,6 +4334,7 @@ class ChangeOrderTo extends OrderChange {
 		remove_order(order)
 		const replacement = place_order_of_type(A, leader_ability_type(this.leader), leader_location(this.leader))
 		this._complete(replacement, order)
+		logi(`Changed an order to ${order_type_name(order_type(this.type))}.`)
 	}
 	_undo(new_L) {
 		this._revert(new_L)
@@ -4367,6 +4370,7 @@ class DiscardCardToPlace extends OrderChange {
 	on_order(order) {
 		place_order(order, leader_location(this.leader))
 		this._complete(order)
+		logi(`Discarded a card to place ${order_type_name(order_type(this.type))}.`)
 	}
 	on_area(_) {
 		this.on_order(orders_at_area(A, POOL).find(order => order_type(order) === this.type))
@@ -4417,16 +4421,29 @@ class NapoleonChange extends OrderChange {
 			if (order_type(order) !== L.current_type) {
 				const replacement = place_order_of_type(A, L.current_type, leader_location(L_NAPOLEON))
 				this._complete(replacement, order)
+				logi(`Changed an order.`)
 			} else {
 				this._save(null, order)
 			}
 		} else {
 			place_order(order, leader_location(L_NAPOLEON))
 			this._complete(order, map_get(L.changes, L_NAPOLEON).removed)
+			logi(`Changed an order.`)
 		}
 	}
 	_undo(new_L) {
-		this._revert(new_L, !map_get(L.changes, L_NAPOLEON).placed)
+		var undo = map_get(new_L.changes, L_NAPOLEON)
+		const area = leader_location(L_NAPOLEON)
+		if (undo.placed !== null && undo.removed !== null) {
+			remove_order(undo.placed)
+			if (order_type(undo.placed) === current_order_type()) {
+				place_order(undo.removed, area)
+				map_delete(new_L.changes, L_NAPOLEON)
+			}
+		} else {
+			place_order(undo.removed, area)
+			map_delete(new_L.changes, L_NAPOLEON)
+		}
 	}
 }
 
@@ -4661,7 +4678,7 @@ function init_move(player, area) {
 	if (current_move_type() === NORMAL_MOVE) {
 		G.move.path = [ area ]
 		if (has_enemy_sp(player, area)) {
-			G.move.pinned = true
+			G.move.pinned = TRUE
 			L.pinned = count_sps(opponent(player), area)
 		}
 	}
@@ -5130,7 +5147,7 @@ P.move = {
 
 P.moscow_bonus_vp = function() {
 	log(`France occupied ${format_area(S_MOSCOW)}.`)
-	G.has_france_occupied_moscow = true
+	G.has_france_occupied_moscow = TRUE
 	increase_vp(FRANCE, 5)
 	if (!check_sudden_death())
 		end()
@@ -7492,9 +7509,9 @@ P.assign_attrition_losses = {
 		}
 
 		if (is_cavalry(type) || is_cossack(type))
-			G.attrition.has_assigned_cavalry_loss = true
+			G.attrition.has_assigned_cavalry_loss = TRUE
 		if (++G.attrition.num_sps_affected % 3 === 0)
-			G.attrition.has_assigned_cavalry_loss = false
+			G.attrition.has_assigned_cavalry_loss = FALSE
 
 		if (attrition_losses_remaining() === 0)
 			end()
@@ -7918,7 +7935,7 @@ P.receive_free_order = {
 P.leader_goes_home = {
 	// L.leader, L.pred?
 	_begin() {
-		L.pred ??= true
+		L.pred ??= TRUE
 	},
 	inactive() { return `send ${format_leader(L.leader)} home` },
 	prompt() {
@@ -9862,7 +9879,7 @@ P.peace_offer = script(`
 
 P.peace_offer_adjust_vp = function() {
 	if (!L.has_shifted) {
-		L.has_shifted = true
+		L.has_shifted = TRUE
 		L.areas = PEACE_OFFER_AREAS.filter(is_french_controlled)
 		call("shift_vp", { in_favor_of: FRANCE, amount: 2 * L.areas.length })
 	} else {
