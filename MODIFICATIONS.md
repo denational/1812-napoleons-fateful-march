@@ -1,116 +1,109 @@
-# *1812 Napoleon's Fateful March* – Framework Modifications
+# 1812: Napoleon's Fateful March - Framework Modifications
 
-## Multi-active states
+## Multiactive states
 
-### Introduction
-In *1812: Napoleon's Fateful March*, we handle multi-active situations differently from other RTT modules.
-Instead of making `A` an array, we instead split `G.L` (the game call stack) into an array.
-This allows us to reuse states between single-active and multi-active situations, and saves tedious typing to configure undo logic.
+Multi-active states in 1812 are implemented by splitting the game's call stack (`G.L`) into two branches.
+Multi-active states are initialized by using `call_simul` or `goto_simul` to transition to a new state.
 
-In order to allow players to be in different states at the same time, we branch the game call stack `G.L` into an array of local states prior to multi-active states.
-This is handled automatically, so we should never need to directly trigger a fork or a join.
-```
-	fork()								// Branches G.L into an array of local states.
-	join()								// Joins G.L back into a single call stack if certain conditions are met.
-	advance_local_state(player? = A)				// Advances a player's 'local state' to the next local state they are eligible to perform.
-```
 ### Polymorphism
-In a multi-active state, `L` is updated to the current role's branch of `G.L` (`G.L[R]`).
-`A` always points to `L.A`: This means that `A` is always a number, regardless of whether we are in a single- or multi-active situation.
+The framework aliases `L` to `G.L` in single-active situations or `G.L[R]` in multi-active situations.
+`A` points to `L.A`: therefore, it is always a number that refers to the current acting player, even in a multi-active state.
 
-The same state can be used in both single-active and multi-active situations.
-Define any common properties on `_begin()`: they will only be duplicated in case we are in a multi-active situation.
+This allows us to share states between single-active and multi-active situations.
 
-*ALWAYS* use `A` to designate the active player. Using `R` might behave in unintended ways if we reuse the same state in a single-active situation.
+### Forking
 
-### The Fork
+When a state is called with `call_simul` or `goto_simul`, we fork `G.L` into an array of local states. All properties on the single-threaded `G.L` are copied to each branch, with the exception of the old `G.L.L`, which is only stored at index 0.
 
-`fork()` is automatically called after `_begin` when we transition states with an array `new_A` for `call_active` or `goto_active`.
+Forking is handled by `_fork()`, and we should never need to manually call it. In a standard state, `_fork()` is called *after* `_begin()`. A convenient trick to saving some typing is to define properties that will be mirrored on both players' `L` in `_begin()`: `_fork()` will then copy those properties to both branches.
 
-Notes
-* Forking adds an additional reserved property on `L`: "F", which designates the fork root. This means that we can recursively 'nest' states in a multi-active situation as well.
-* Define any properties that are used for both players in `_begin`, and this will duplicate the properties to each player's branch without having to type them twice.
-* To define asymmetric properties, we can define a `_fork(new_L, player)` method on the fork root state which modifies `new_L` depending on the player role.
+In order to define asymmetric (per-player) properties, define a `_fork(L, player)` method on the fork root state. Properties defined on the function argument L will be accessible only to that player.
 
-### The Join
-
-`join()` is automatically attempted when we transition away from the fork root with `goto` or `end`.
-
-Notes
-* The `goto` or `end` functions are no-opped in case the conditions for joining are not met: this saves us having to explicitly define these checks that end of each multi-active state.
-	* When we call `goto` or `end` at the end of a multi-active state, we will first make the current active player (`A`) inactive.
-	* If both sides are now inactive, and we are at the fork root, we will successfully join, then transition out of the state.
-* Joining is a destructive operation, and it will delete all non-default properties on `L`.
-	* Save anything that might need to be used in `_end()` to `G`.
-
-### The Local State Table
-Some states (see `select_orders` for an example) are best defined as a series of steps through which each player steps through independently.
-Each local state is defined as such:
 ```
-	{
-		eligible(player) { ... }		// Returns a boolean indicating whether the player can perform this local state.
-		on_prompt() { ... }			// Prompt and actions corresponding to this state.
-		on_order() { ... }			// Example of an action handler.
+	P.my_forked_state_1 = {
+		_begin() {
+			L.foo = 1 // Duplicated to both players' L
+		},
+		_fork(L, player) {
+			L.bar = func(player)		// Creates "bar" on both players' L with different values
+			if (player === RUSSIA) {
+				L.scorched_earth = 1	// Creates a property only on Russia's branch
+			}
+		}
 	}
 ```
-The main state's action handler delegates the work to the player's current state's corresponding action handler.
 
-`advance_local_state` will transition the player to the first state after the current one that they are eligible to perform after the current one.
+We can also create a fork root on a script state. In this case, all state transitions in the script **MUST** be called with `call`. The framework will fork before the start of the script and join the call stack after the end of the script.
 
-### The Local Undo Stack
-In order to save us some typing to revert every change that occurs in a multi-active state, we split `G.undo` into a two-dimensional array of length 2 (`[[], []]`).
-
-Notes
-* Calling `push_undo()` in a multi-active situation will push a copy of the player's `L` to `G.undo[R]`.
-	* This save does NOT save the `L` property (the call stack) to save some memory.
-* Calling `clear_undo()` in a multi-active situation will clear out only the acting player's undo stack.
-* Calling `pop_undo()` in a multi-active situation will revert `L` to the latest saved state.
-	* An optional method `_undo(new_L)` may be defined in a state callable in a multi-active situation. Use this to revert any modifications on `G`.
-
-## SP Handling
-### Introduction
-SPs in *1812: Napoleon's Fateful March* are disambiguated by a collection of values:
-* `player`: The SP's owner (`RUSSIA` or `FRANCE`). Prussian and Austrian SPs are considered French.
-* `area`: The SP's current location.
-* `type`: The SP's type. There is a unique `type` id for every combination of exhaustion status, and allied status.
-* `strength`: The SP's current strength (`HALF_STRENGTH` or `FULL_STRENGTH`). This is used to populate 0,5X markers in the client.
-* `from`: The area from which the SP entered its current area. The default value is `POOL` when there is no battle and `area` otherwise.
-* `moving`: A flag to render SPs selected to move separately in the client.
-
-### The SP action
-To effectively disambiguate SPs, we send a bitpacked collection of the aforementioned six values as the argument for the SP action.
-
-This necessitates some modifications in the client:
 ```
-	class SP extends Thing		// An SP is represented as a Thing with a modified action method to support the bitpacked argument.
-	is_sp_action(action, id)	// Validates the SP action. Used in end_update() in world.js.
-	on_click_sp(evt)			// Sends a SP action response to the server, with a bitpacked argument.
-	find_sp(argument)			// Finds the id of the world element corresponding to this bitpacked entry.
+	P.forked_script = script(`
+		// the framework calls _fork() here
+		call foo
+		call bar
+		// the framework calls end_simul() here
+	`)
 ```
 
-In order to simplify the module, the same bit layout is used for the various situations where we bitpack SP information. As such, some fields are not used in some use cases.
+Forking uses a reserved property "F" to track the fork root since the same state can be called recursively.
 
-## State Templates
-Some events in *1812: Napoleon's Fateful March* follow the same template of confirming a series of effects when played (the effects usually apply for a length of a turn, and are enforced elsewhere).
-To save some typing, we define these states as an instantiation of a `ConfirmEvent` class. This defines the state as static data, rather than putting a lot of information into `L`.
+### Joining
+
+When transitioning out of a fork root state, use `end_simul()`. This function is no-opped if another player is still active, to save some typing. `end_simul()` first makes the acting player inactive, and then rejoins the fork if both players are now inactive.
+
+This function defaults to a normal `end()` if we are not in a multi-active situation, so it can be used in states which are used in both situations. We do not have to call `end_simul()` at the end of a forked script, since the framework will handle joining.
+
+Joining is a destructive operation, and runs *before* `_end()` is called on a non-script forked state. Save any properties on L that might need to be accessed in `_end()` on `G`.
+
+Do **NOT** use `goto` when exiting a multi-active state.
+
+### Multi-active undo
+
+When forking, we split `G.undo` into an array of length 2, with each player having an undo stack corresponding to their index.
+
+Calling `push_undo()` in a multi-active situation will push a copy of the acting player's `L` and their temporary log (`G.temp_log[R]`) to `G.undo[R]`. An optional method `_undo(new_L)` can be defined on multi-active state objects in order to manually revert properties on `G` that might have been modified in the last undo push.
+
+A neat trick to make reversions easier is to pass an object as an argument to `push_undo()`. These properties will be pushed onto the undo stack, and will be accessible in the `_undo(new_L)` method.
+
 ```
-	class ConfirmEvent {}		// Standard template for sequence confirmations
-	class EventFreeOrder {}		// Standard template for events that offer a free order in do_select_orders
+	P.discard_cards = {
+		_begin() {
+			L.count ??= 2
+		},
+		prompt() { ... },
+		card(card) {
+			push_undo({ card })	// Save the discarded card in the undo push
+			discard_card(card)	// Modifies G.discard, which is not saved automatically.
+			if (--L.count === 0)	// No need to manually update this as it is stored on L
+				end()
+		},
+		_undo(new_L) {
+			return_from_discard(new_L.card) // Manually revert modifications on G
+			delete new_L.card
+		}
+	}
 ```
 
 
-## Compatibility Notes
-### Fuzzing
-We need to make a small modification in `fuzz.js` to make sure that we do not interpret the multi-active `G.undo` incorrectly.
-Use this modified condition when evaluating a BadUndo (around line 220):
-```
-	if (!Array.isArray(G.active) && G.undo.length > 0) || (Array.isArray(G.active) && G.undo[roles.indexOf(R)]?.length > 0) { ... // BadUndo validation }
-```
+### Breaking Down Multi-active States
 
-### Rewinding
-When rewinding, the server sets G.undo to an empty array, which is not compatible with the multi-active undo.
-Note this line in `_load()` to handle this situation:
-```
-	if (G.undo?.length === 0)
-			G.undo = [[], []]
-```
+Multi-active undo can get tricky, so actions in multi-active states mostly do only one thing at a time. Multi-active undos are simplified (to an extent) in three ways:
+
+Some basic states, like `discard_card` or `increase_devastation` are always called when that action needs to be performed, regardless of whether we are in a single- or multi-active state, to keep undo logic centralized.
+
+Other states can be parameterized by using classes as templates for similar states. For example, `rally_sp`, `exhaust_sp`, and `eliminate_sp` are all instantiations of a `SPOperation` class which takes function arguments to its constructor.
+
+Some states, like `select_orders` or `additional_replacements` break down logic into smaller steps. Two functions, `goto_local_state` and `advance_local_state` handle state transitions between steps.
+
+### Multi-active logging
+
+// TODO
+
+## Classes as State Templates
+
+Many event states in 1812 follow the same template sequence of actions, but differ in ways that cannot be efficiently represented in JSON (for example, providing a callback function).
+
+Several event states are therefore represented as instantiations of common classes, which usually take function callbacks as arguments. Another benefit of using this approach is that it prevents static data from cluttering `L`.
+
+// string manipulation
+
+// fuzzer compatibility

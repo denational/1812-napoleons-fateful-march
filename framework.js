@@ -1,7 +1,14 @@
+// === 1812 FRAMEWORK ===
+// NOTE: See MODIFICATIONS.md for a comprehensive overview.
+
 /* MODIFIED FRAMEWORK FOR 1812 */
 
 function opponent(player) {
 	return 1 - player
+}
+
+function roll_d6() {
+	return random(6) + 1
 }
 
 function random(range) {
@@ -58,21 +65,18 @@ function clear_undo() {
 	}
 }
 
-// NOTE: In a multi-active state, we only copy the active player's L.
+// NOTE: In a multi-active state, we only copy the active player's L + the player's log.
 function push_undo() {
 	var copy = {}, k, v
 	if (is_multi_active()) {
+		// NOTE: We copy L.L in each undo push: this is necessary to make branched scripts work.
 		if (G.undo[R]) {
-			for (k in L) {
-				v = L[k]
-				if (k === "L")
-					continue
-				else if (typeof v === "object" && v !== null)
-					v = object_copy(v)
-				copy[k] = v
-			}
+			copy = _copy_L()
+			// NOTE: We store the entire array so as to allow greater freedom to modify the log.
+			// (these arrays should be fairly small anyway)
+			copy.log = G.temp_log[R].slice()
+			G.undo[R].push(copy)
 		}
-		G.undo[R].push(copy)
 	} else {
 		if (G.undo) {
 			for (k in G) {
@@ -95,10 +99,10 @@ function push_undo() {
 function pop_undo() {
 	if (is_multi_active()) {
 		if (G.undo[R]) {
-			var save_L = G.L[R].L
 			G.L[R] = G.undo[R].pop()
+			G.temp_log[R] = G.L[R].log
+			delete G.L[R].log
 			P[G.L[R].P]?._undo?.(G.L[R])
-			G.L[R].L = save_L
 			L = G.L[R]
 			A = L.A
 		}
@@ -115,11 +119,12 @@ function pop_undo() {
 }
 
 function log(s) {
+	const log = is_multi_active() ? G.temp_log[R] : G.log
 	if (s === undefined) {
-		if (G.log.length > 0 && G.log[G.log.length - 1] !== "")
-			G.log.push("")
+		if (log.length > 0 && log[log.length - 1] !== "")
+			log.push("")
 	} else {
-		G.log.push(s)
+		log.push(s)
 	}
 }
 
@@ -154,6 +159,85 @@ function finish(result, message) {
 	log(message)
 }
 
+function _fork() {
+	// So that the server creates well-named admin rewind snaps.
+	G.state = L.P
+
+	G.L = Array.from({ length: ROLES.length }, (_, ix) => {
+		var new_L = _copy_L(ix)
+		// Flag to indicate the fork root (since states can be called recursively)
+		new_L.F = TRUE
+		// Set L.A to -1 to indicate that the player on that branch has exited.
+		new_L.A = ix
+		// Temporary per-player undo & log
+		G.undo[ix] = []
+		G.temp_log[ix] = []
+		// Method to define per-player properties
+		P[L.P]?._fork?.(new_L, ix)
+		return new_L
+	})
+
+	// Only place in the entire game where scripts are manually run branched.
+	// _run() can handle script execution for a single player after a fork.
+	_run_branched()
+
+	// If both players have exited, close the fork.
+	if (_can_join()) {
+		_join()
+		end()
+	}
+
+	// R === null at the start of the game when P.setup_hand is called.
+	if (is_multi_active() && R !== null) {
+		L = G.L[R]
+		A = L.A
+	}
+}
+
+function _can_join() {
+	return is_multi_active() && G.L.every(l => l.A === -1 && l.F)
+}
+
+function _join() {
+	if (G.L[0]._merge_temp_logs) {
+		// Interleave the log at headers (see P.resources_phase)
+		_merge_temp_logs()
+	} else {
+		// Stack per-player logs in ascending order of index.
+		for_each_player(player => {
+			G.log.push(...G.temp_log[player])
+			G.temp_log[player].length = 0
+		})
+	}
+	G.L = L = { A: (A = null), P: G.L[0].P, L: G.L[0].L }
+	G.undo.length = 0
+}
+
+// Make the active player inactive.
+function _exit(player = R) {
+	G.L[player].A = -1
+	L = G.L
+}
+
+// Somewhat hacky, but works...
+// TODO: Check with Tor if there is a better way to do this.
+function _run_branched() {
+	var save_R = R
+	if (Array.isArray(P[G.state])) { // i.e. is a script
+		for (let ix = 0; ix < ROLES.length; ++ix) {
+			// If the player is already inactive, do nothing.
+			if (G.L[ix].A === -1)
+				continue
+			// Setup R, L, A for each player so that _run() can handle execution.
+			R = ix
+			L = G.L[ix]
+			A = L.A
+			_run()
+		}
+	}
+	R = save_R
+}
+
 function call(name, env) {
 	call_active(A, name, env)
 }
@@ -172,24 +256,20 @@ function goto_opponent(name, env) {
 
 function call_simul(name, env) {
 	call_active(new_array_iota(0, ROLES.length - 1), name, env)
-	fork()
+	_fork()
 }
 
 function goto_simul(name, env) {
 	goto_active(new_array_iota(0, ROLES.length - 1), name, env)
-	fork()
+	_fork()
 }
 
 function end_simul(result) {
 	if (is_multi_active() && L.F) {
-		G.L[R].A = -1
-		L = G.L
-		if (is_multi_active() && G.L.every(l => l.A === -1 && l.F)) {
-			G.L = L = { A: (A = null), P: G.L[0].P, L: G.L[0].L }
-			G.undo.length = 0
-		} else {
+		_exit()
+		if (!_can_join())
 			return
-		}
+		_join()
 	}
 	end(result)
 }
@@ -208,7 +288,6 @@ function call_or_goto_active(new_A, pred, name, env) {
 		goto_active(new_A, name, env)
 }
 
-// NOTE: If called with an array new_A, we will fork G.L.
 function call_active(new_A, name, env) {
 	// If we are already multi-active, only modify the active player's state.
 	if (is_multi_active())
@@ -232,29 +311,24 @@ function end(result) {
 	if (is_multi_active())
 		G.L[R] = L = G.L[R].L
 	else
-		G.L = L = L.L
+		G.L = L = G.L.L
 	if (result !== undefined)
 		L.$ = result
 	A = L.A
 	P[L.P]?._resume?.()
 }
 
-// TODO: Possible optimization by storing pre-fork stack only on one branch.
-// (could break L.L uplevel stuff in some cases)
-function fork() {
-	G.state = L.P
-	G.L.F = true
-	G.L = Array.from({ length: ROLES.length }, (_, ix) => {
-		var new_L = object_copy(G.L)
-		new_L.A = ix
-		P[L.P]?._fork?.(new_L, ix)
-		return new_L
-	})
-	G.undo = [[], []]
-	if (R !== null) {
-		L = G.L[R]
-		A = L.A
+function _copy_L(ix = 0) {
+	var copy = {}, k , v
+	for (k in L) {
+		v = L[k]
+		if (k === "L" && ix !== 0)
+			continue
+		if (typeof v === "object" && v !== null)
+			v = object_copy(v)
+		copy[k] = v
 	}
+	return copy
 }
 
 function resume() {
@@ -262,7 +336,7 @@ function resume() {
 }
 
 // NOTE: Mimics standard RTT goto within a multi-active state.
-// Used to break down more complex multi-active states into simpler steps.
+// Used to break down more complex multi-active states into simpler steps (for easier undos).
 function goto_local_state(player, name) {
 	P[L.P].states?.[L.state]?.on_end?.()
 	G.L[player].state = L.state = name
@@ -298,7 +372,7 @@ function _save() {
 		G.active = G.L.filter(l => l.A > -1).map(l => ROLES[l.A])
 	else
 		G.active = ROLES[A] ?? "None"
-	// For rewind snaps
+	// For admin rewind snaps
 	if (!is_multi_active())
 		G.state = L.P
 }
@@ -396,6 +470,8 @@ exports.view = function (state, role) {
 	return V
 }
 
+// TODO: Visible SP modification
+// TODO: Event configuration
 exports.action = function (state, role, verb, noun) {
 	G = state
 	R = role
@@ -409,7 +485,9 @@ exports.action = function (state, role, verb, noun) {
 	if (this_state && typeof this_state[verb] === "function") {
 		this_state[verb](noun)
 		_run()
-	} else if (verb === "undo" && ((is_multi_active() && G.undo[R].length > 0) || (!is_multi_active() && G.undo.length > 0))) {
+		update_visible_sps()
+	} else if (verb === "undo"
+		&& ((is_multi_active() && G.undo[R].length > 0) || (!is_multi_active() && G.undo.length > 0))) {
 		pop_undo()
 	} else {
 		throw new Error("Invalid action: " + verb)
@@ -472,7 +550,8 @@ function _run() {
 					throw err
 				}
 			} else {
-				end()
+				// Overloaded method: defaults to end() if we are not forked.
+				end_simul()
 			}
 		} else {
 			return // state
@@ -569,7 +648,7 @@ function _parse(text) {
 
 	function command(line) {
 		var ix_loop, ix1, ix2
-		var i, k, start, end, array, body
+		var i, k, start, end, array, body, p
 
 		switch (line[0]) {
 		case "set":
@@ -903,6 +982,10 @@ function array_insert_pair(array, index, key, value) {
 	array[index+1] = value
 }
 
+function array_sort(array) {
+	return array.sort((a, b) => a - b)
+}
+
 function set_clear(set) {
 	set.length = 0
 }
@@ -1049,13 +1132,6 @@ function map_set(map, key, value) {
 	array_insert_pair(map, a<<1, key, value)
 }
 
-function map_increment(map, key, amount = 1) {
-	if (!map_has(map, key))
-		map_set(map, key, amount)
-	else
-		map_set(map, key, map_get(map, key) + amount)
-}
-
 function map_delete(map, key) {
 	var a = 0
 	var b = (map.length >> 1) - 1
@@ -1096,6 +1172,13 @@ function map_count(map, pred) {
 	return n
 }
 
+function map_find(map, pred, fallback) {
+	for (var i = 0; i < map.length; i += 2)
+		if (pred(map[i], map[i+1]))
+			return map[i]
+	return fallback
+}
+
 function map_some(map, pred) {
 	for (var i = 0; i < map.length; i += 2)
 		if (pred(map[i], map[i+1]))
@@ -1129,6 +1212,12 @@ function map_get_array(map, key) {
 
 function map_incr(map, key, n=1) {
 	var x = map_get(map, key, 0) + n
+	map_set(map, key, x)
+	return x
+}
+
+function map_decr(map, key, n=1) {
+	var x = map_get(map, key, 0) - n
 	map_set(map, key, x)
 	return x
 }

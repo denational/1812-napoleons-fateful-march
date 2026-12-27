@@ -836,7 +836,6 @@ function eliminate_leader(leader) {
 function undo_eliminate_leader(leader, to = G.battle) {
 	move_leader(leader, to)
 	increase_vp(leader_faction(leader), leader_vp(leader), true)
-	G.temp_log[A].pop()
 }
 
 function could_relocate(leader, supply, area) {
@@ -1611,16 +1610,6 @@ function pack_sp(player, area, type, num, strength, from, moving) {
 
 function pack_sp_action(player, area, type, strength, from, moving) {
 	return pack_sp(player, area, type, 0, strength, from, moving)
-}
-
-function pack_visible_sp(player, area, type, strength, from) {
-	let a = area << SP_AREA_SHIFT
-	let f = from << SP_FROM_SHIFT
-	let s = strength << SP_STRENGTH_SHIFT
-	let p = player << SP_PLAYER_SHIFT
-	let t = type << SP_TYPE_SHIFT
-
-	return a | f | s | p | t
 }
 
 // === LEADER BITPACKING ===
@@ -3707,7 +3696,6 @@ P.play_card_for_orders = {
 	undo() {
 		uncommit_card(L.card)
 		return_from_discard(L.card)
-		G.temp_log[A].pop()
 		L.card = -1
 	},
 	confirm() {
@@ -9125,7 +9113,6 @@ P.remove_all_forage_orders = {
 	_undo(new_L) {
 		if (new_L.removed.length > 0)
 			place_order_of_type(A, FORAGE, new_L.removed.pop())
-		G.temp_log[A].pop()
 	}
 }
 
@@ -10282,7 +10269,6 @@ P.fierce_fighting_fr_apply = {
 		end()
 	},
 	_undo(new_L) {
-		G.temp_log[A].pop()
 		if (new_L.leader !== undefined) {
 			undo_eliminate_leader(new_L.leader)
 			delete new_L.leader
@@ -10986,7 +10972,7 @@ function short_abbreviation(player) {
 }
 
 function format_card(card, highlight = card_owner(card)) {
-	return "C" + short_abbreviation(card_owner(card)) + card
+	return "C" + short_abbreviation(highlight) + card
 }
 
 function format_leader(leader) {
@@ -11082,40 +11068,6 @@ function log_masked(who, text1, text2) {
 	log_exclusive(who, text2)
 }
 
-function _merge_temp_logs(seq = "@") {
-	var i, p, ixs = [], prev = [], next, start, temp
-
-	for (p = 0; p < ROLES.length; ++p) {
-		ixs[p] = []
-		prev[p] = 0
-		for (i = 1; i < G.temp_log[p].length; ++i) {
-			if (G.temp_log[p][i].startsWith(seq))
-				ixs[p].push(i)
-		}
-		ixs[p].push(G.temp_log[p].length)
-	}
-
-	while (ixs.some(list => list.length > 0)) {
-		temp = null
-		for (p = 0; p < ROLES.length; ++p) {
-			if (ixs[p].length > 0) {
-				next = ixs[p].shift()
-				start = prev[p]
-				if (G.temp_log[p][start]?.startsWith(seq)) {
-					if (G.temp_log[p][start] === temp)
-						start += 2
-					else
-						temp = G.temp_log[p][start]
-				}
-				G.log.push(...G.temp_log[p].slice(start, next))
-				prev[p] = next
-			}
-		}
-	}
-
-	for_each_player(player => G.temp_log[player].length = 0)
-}
-
 // === 1812 FRAMEWORK ===
 // NOTE: See MODIFICATIONS.md for a comprehensive overview.
 
@@ -11187,8 +11139,11 @@ function clear_undo() {
 function push_undo() {
 	var copy = {}, k, v
 	if (is_multi_active()) {
+		// NOTE: We copy L.L in each undo push: this is necessary to make branched scripts work.
 		if (G.undo[R]) {
 			copy = _copy_L()
+			// NOTE: We store the entire array so as to allow greater freedom to modify the log.
+			// (these arrays should be fairly small anyway)
 			copy.log = G.temp_log[R].slice()
 			G.undo[R].push(copy)
 		}
@@ -11234,7 +11189,7 @@ function pop_undo() {
 }
 
 function log(s) {
-	const log = is_multi_active() ? G.temp_log[A] : G.log
+	const log = is_multi_active() ? G.temp_log[R] : G.log
 	if (s === undefined) {
 		if (log.length > 0 && log[log.length - 1] !== "")
 			log.push("")
@@ -11275,25 +11230,34 @@ function finish(result, message) {
 }
 
 function _fork() {
+	// So that the server creates well-named admin rewind snaps.
 	G.state = L.P
-	G.L.F = TRUE
 
 	G.L = Array.from({ length: ROLES.length }, (_, ix) => {
 		var new_L = _copy_L(ix)
+		// Flag to indicate the fork root (since states can be called recursively)
+		new_L.F = TRUE
+		// Set L.A to -1 to indicate that the player on that branch has exited.
 		new_L.A = ix
+		// Temporary per-player undo & log
+		G.undo[ix] = []
+		G.temp_log[ix] = []
+		// Method to define per-player properties
 		P[L.P]?._fork?.(new_L, ix)
 		return new_L
 	})
-	G.undo = [[], []]
-	G.temp_log = [[], []]
 
+	// Only place in the entire game where scripts are manually run branched.
+	// _run() can handle script execution for a single player after a fork.
 	_run_branched()
 
+	// If both players have exited, close the fork.
 	if (_can_join()) {
 		_join()
 		end()
 	}
 
+	// R === null at the start of the game when P.setup_hand is called.
 	if (is_multi_active() && R !== null) {
 		L = G.L[R]
 		A = L.A
@@ -11306,28 +11270,69 @@ function _can_join() {
 
 function _join() {
 	if (G.L[0]._merge_temp_logs) {
+		// Interleave the log at headers (see P.resources_phase)
 		_merge_temp_logs()
 	} else {
-		for_each_player(player => {
+		// Stack per-player logs in ascending order of index.
+		for (let player = 0; player < ROLES.length; ++player) {
 			G.log.push(...G.temp_log[player])
 			G.temp_log[player].length = 0
-		})
+		}
 	}
 	G.L = L = { A: (A = null), P: G.L[0].P, L: G.L[0].L }
 	G.undo.length = 0
 }
 
+function _merge_temp_logs(seq = "@") { // log_h2()
+	var i, p, ixs = [], prev = [], next, start, temp
+
+	for (p = 0; p < ROLES.length; ++p) {
+		ixs[p] = []
+		prev[p] = 0
+		for (i = 1; i < G.temp_log[p].length; ++i) {
+			if (G.temp_log[p][i].startsWith(seq))
+				ixs[p].push(i)
+		}
+		ixs[p].push(G.temp_log[p].length)
+	}
+
+	while (ixs.some(list => list.length > 0)) {
+		temp = null
+		for (p = 0; p < ROLES.length; ++p) {
+			if (ixs[p].length > 0) {
+				next = ixs[p].shift()
+				start = prev[p]
+				if (G.temp_log[p][start]?.startsWith(seq)) {
+					if (G.temp_log[p][start] === temp)
+						start += 2
+					else
+						temp = G.temp_log[p][start]
+				}
+				G.log.push(...G.temp_log[p].slice(start, next))
+				prev[p] = next
+			}
+		}
+	}
+
+	for_each_player(player => G.temp_log[player].length = 0)
+}
+
+// Make the active player inactive.
 function _exit(player = R) {
 	G.L[player].A = -1
 	L = G.L
 }
 
+// Somewhat hacky, but works...
+// TODO: Check with Tor if there is a better way to do this.
 function _run_branched() {
 	var save_R = R
 	if (Array.isArray(P[G.state])) { // i.e. is a script
 		for (let ix = 0; ix < ROLES.length; ++ix) {
+			// If the player is already inactive, do nothing.
 			if (G.L[ix].A === -1)
 				continue
+			// Setup R, L, A for each player so that _run() can handle execution.
 			R = ix
 			L = G.L[ix]
 			A = L.A
@@ -11387,7 +11392,6 @@ function call_or_goto_active(new_A, pred, name, env) {
 		goto_active(new_A, name, env)
 }
 
-// NOTE: If called with an array new_A, we will fork G.L.
 function call_active(new_A, name, env) {
 	// If we are already multi-active, only modify the active player's state.
 	if (is_multi_active())
@@ -11398,7 +11402,6 @@ function call_active(new_A, name, env) {
 }
 
 function goto_active(new_A, name, env) {
-	// join()
 	P[L.P]?._end?.()
 	if (is_multi_active())
 		G.L[R] = L = { ...env, A: (A = R), P: name, I: 0, L: G.L[R].L }
@@ -11473,7 +11476,7 @@ function _save() {
 		G.active = G.L.filter(l => l.A > -1).map(l => ROLES[l.A])
 	else
 		G.active = ROLES[A] ?? "None"
-	// For rewind snaps
+	// For admin rewind snaps
 	if (!is_multi_active())
 		G.state = L.P
 }
@@ -11528,12 +11531,6 @@ exports.view = function (state, role) {
 		if (A === R) {
 			V.actions = {}
 
-			// DEBUG
-			if (!globalThis.RTT_FUZZER) {
-				console.log(JSON.stringify(G).length)
-				console.log(G.L)
-			}
-
 			if (P[L.P])
 				P[L.P].prompt()
 			else
@@ -11577,6 +11574,8 @@ exports.view = function (state, role) {
 	return V
 }
 
+// TODO: Visible SP modification
+// TODO: Event configuration
 exports.action = function (state, role, verb, noun) {
 	G = state
 	R = role
@@ -11655,6 +11654,7 @@ function _run() {
 					throw err
 				}
 			} else {
+				// Overloaded method: defaults to end() if we are not forked.
 				end_simul()
 			}
 		} else {
