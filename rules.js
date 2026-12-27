@@ -1,5 +1,7 @@
 "use strict"
 
+// TODO: Indecision response.
+
 const RUSSIA = 0
 const FRANCE = 1
 const ROLES = [ "Russia", "France" ]
@@ -4322,7 +4324,7 @@ class ChangeOrderTo extends OrderChange {
 		remove_order(order)
 		const replacement = place_order_of_type(A, leader_ability_type(this.leader), leader_location(this.leader))
 		this._complete(replacement, order)
-		logi(`Changed an order to ${order_type_name(order_type(this.type))}.`)
+		logi(`Changed an order to ${order_type_name(this.type)}.`)
 	}
 	_undo(new_L) {
 		this._revert(new_L)
@@ -4358,7 +4360,7 @@ class DiscardCardToPlace extends OrderChange {
 	on_order(order) {
 		place_order(order, leader_location(this.leader))
 		this._complete(order)
-		logi(`Discarded a card to place ${order_type_name(order_type(this.type))}.`)
+		logi(`Discarded a card to place ${order_type_name(this.type)}.`)
 	}
 	on_area(_) {
 		this.on_order(orders_at_area(A, POOL).find(order => order_type(order) === this.type))
@@ -5939,12 +5941,12 @@ P.end_battle = script(`
 /* PLAY BATTLE EVENTS */
 P.play_battle_events = script(`
 	call_simul commit_battle_events
-	// if (is_battle_event_active(C_THE_IMPERIAL_GUARD)) {
-	// 	call_active RUSSIA may_play_indecision { response_to: "the_imperial_guard" }
-	// }
-	// if (is_battle_event_active(C_CONFUSING_ORDERS)) {
-	//	call_active FRANCE resolve_event { card: C_CONFUSING_ORDERS }
-	// }
+	if (is_battle_event_active(C_THE_IMPERIAL_GUARD)) {
+		call_active RUSSIA may_play_indecision { response_to: "the_imperial_guard" }
+	}
+	if (is_battle_event_active(C_CONFUSING_ORDERS)) {
+		call_active FRANCE resolve_event { card: C_CONFUSING_ORDERS }
+	}
 	call execute_battle_events
 `)
 
@@ -6400,7 +6402,35 @@ const BEFORE_ASSIGNING_LOSSES_BATTLE_EVENTS = [
 	C_NAPOLEONS_MARSHALS, C_FIERCE_FIGHTING_FR //, C_INFANTRY_SQUARES_RU, C_INFANTRY_SQUARES_FR
 ]
 
-// function would_have_fresh_sp(player) {} -- TODO
+function would_have_fresh_sp(player) {
+	if (!has_fresh_sp(player, G.battle))
+		return false
+	if (player_battle_data(player).losses === 0)
+		return true
+
+	var count = 0, losses = player_battle_data(player).losses
+	var sps = []
+	for (let type of ALL_SP_TYPES) {
+		if (has_sp_of_type(player, type, G.battle))
+			map_set(sps, type, count_sps_of_type(player, type, G.battle))
+	}
+
+	while (losses > count && map_some(sps, (type, num) => is_fresh_sp_type(type) && num > 0)) {
+		if (count % 3 === 2 && map_get(sps, FRESH_CAVALRY, 0) > 0) {
+			map_decr(sps, FRESH_CAVALRY, 1)
+		} else {
+			let type = map_find(sps, (type, num) => is_fresh_sp_type(type) && num > 0, null)
+			if (type === null)
+				return false
+			map_decr(sps, type, 1)
+			if (count % 2 === 0)
+				map_incr(sps, exhausted_version(type), 1)
+		}
+		++count
+	}
+
+	return map_some(sps, (type, num) => is_fresh_sp_type(type) && num > 0)
+}
 
 // NOTE: This script runs forked (called with call_simul in P.battle).
 P.assign_battle_losses = script(`
@@ -6418,8 +6448,12 @@ P.assign_losses = script(`
 	set L.count 0
 	set L.cavalry_loss false
 	set L.losses (player_battle_data(A).losses)
+	set L.opponent_has (would_have_fresh_sp(opponent(A)))
 	while (has_friendly_sp(A, G.battle) && L.losses > L.count) {
-		if (!has_fresh_sp(A, G.battle)) {
+		if (L.count === 0 && has_sp_of_type(A, FRESH_CAVALRY, G.battle) && has_opponent_played_infantry_squares(A)) {
+			call apply_infantry_squares
+		}
+		if (!has_fresh_sp(A, G.battle) && L.opponent_has) {
 			call eliminate_all_sps { area: G.battle }
 		} else {
 			if (L.count % 3 === 2 && has_sp_of_type(A, FRESH_CAVALRY, G.battle) && !L.cavalry_loss) {
@@ -6430,7 +6464,7 @@ P.assign_losses = script(`
 		}
 		incr L.count
 	}
-	if (!has_fresh_sp(A, G.battle)) {
+	if (!has_fresh_sp(A, G.battle) && L.opponent_has) {
 		call eliminate_all_sps { area: G.battle }
 	}
 	if (!has_friendly_sp(A, G.battle) && has_friendly_leader(A, G.battle)) {
@@ -8762,13 +8796,37 @@ const TREATY_OF_BUCHAREST_AREAS = array_sort([ S_UKRAINE, S_MOLDAVIA ])
 
 C.treaty_of_bucharest = function() { return month() >= AUG }
 
-// TODO: Force Russia to place 1 Inf. in Chichagov's area if no other SP is there.
-P.treaty_of_bucharest = script(`
-	call place_chichagov
-	goto event_infantry_reinforcements { count: 3, areas: TREATY_OF_BUCHAREST_AREAS }
-`)
-
-P.place_chichagov = new PlaceLeader(L_CHICHAGOV, TREATY_OF_BUCHAREST_AREAS, "sign a treaty with the Ottomans")
+P.treaty_of_bucharest = {
+	_begin() {
+		L.count = 3
+		log("Placed")
+	},
+	prompt() {
+		if (!leader_on_map(L_CHICHAGOV)) {
+			prompt_card(`Place ${format_leader(L_CHICHAGOV)} at ${area_list_or(TREATY_OF_BUCHAREST_AREAS)}.`)
+			TREATY_OF_BUCHAREST_AREAS.forEach(action_area)
+		} else if (!has_friendly_sp(RUSSIA, leader_location(L_CHICHAGOV))) {
+			prompt_card(`Place ${L.count} Infantry at ${format_area(leader_location(L_CHICHAGOV))}.`)
+			action_area(leader_location(L_CHICHAGOV))
+		} else {
+			prompt_card(`Place ${L.count} Infantry at ${area_list_or(TREATY_OF_BUCHAREST_AREAS)}.`)
+			TREATY_OF_BUCHAREST_AREAS.forEach(action_area)
+		}
+	},
+	area(area) {
+		push_undo()
+		logi(format_area(area))
+		if (!leader_on_map(L_CHICHAGOV)) {
+			move_leader(L_CHICHAGOV, area)
+			logii(format_leader(L_CHICHAGOV))
+		} else {
+			add_sp(RUSSIA, area, FRESH_INFANTRY, 1)
+			logii(`1 Infantry`)
+			if (--L.count === 0)
+				end()
+		}
+	}
+}
 
 // RU #19: The Czar Leaves The Army
 C.the_czar_leaves_the_army = function() { return leader_on_map(L_ALEXANDER) }
@@ -9219,6 +9277,12 @@ P.fickle_habsburgs = new ConfirmEvent(
 )
 
 // RU #36, FR #16: Infantry Squares
+function has_opponent_played_infantry_squares(player) {
+	return player === RUSSIA
+		? does_battle_event_have_effect(C_INFANTRY_SQUARES_FR)
+		: does_battle_event_have_effect(C_INFANTRY_SQUARES_RU)
+}
+
 C.infantry_squares_ru = function() { return count_infantry(RUSSIA, G.battle) >= 4 }
 C.infantry_squares_fr = function() { return count_infantry(FRANCE, G.battle) + count_guard(FRANCE.battle) >= 2 }
 
@@ -9236,6 +9300,10 @@ P.infantry_squares = new ConfirmEvent(
 	false,
 	`organize its infantry in square formation`
 )
+
+P.apply_infantry_squares = function() {
+	goto("exhaust_sp", { area: G.battle, types: [ FRESH_CAVALRY ], strength: null, from: null, moving: null })
+}
 
 // RU #37: Enveloping Moves
 C.enveloping_moves = function() { return attacker() === RUSSIA && has_friendly_leader(RUSSIA, G.battle) }
@@ -9944,6 +10012,35 @@ P.confusing_orders = {
 	},
 	done() {
 		push_undo()
+		end()
+	}
+}
+
+P.confusing_orders_resolve = {
+	_begin() {
+		L.count = Math.min(2, G.played_cards[RUSSIA].length)
+		log("Cancelled")
+	},
+	prompt() {
+		if (L.count > 0) {
+			prompt_card(`Cancel the effect of up to 2 Russian battle events. ${array_join_or(G.played_cards[RUSSIA].map(format_card))}`)
+			G.played_cards[RUSSIA].forEach(action_card)
+		} else {
+			prompt_card(`Russia has not played any battle events.`)
+			button_confirm()
+		}
+	},
+	card(card) {
+		push_undo()
+		set_delete(G.played_cards[RUSSIA], card)
+		set_delete(battle_entry(G.battle).events, card)
+		logi(format_card(card))
+		if (--L.count === 0)
+			end()
+	},
+	confirm() {
+		push_undo()
+		logi("Nothing")
 		end()
 	}
 }
@@ -11069,7 +11166,8 @@ function log_masked(who, text1, text2) {
 }
 
 // === 1812 FRAMEWORK ===
-// NOTE: See MODIFICATIONS.md for a comprehensive overview.
+// Comments in this file describe why some things are done.
+// MODIFICATIONS.md describes how it is used.
 
 /* MODIFIED FRAMEWORK FOR 1812 */
 
@@ -11118,8 +11216,8 @@ function shuffle_bigint(list) {
 	}
 }
 
-// NOTE: Multi-active states in 1812 are handled differently from other RTT games.
-// We fork G.L into an array, which gives us more freedom to do things not usually possible within the framework.
+// Multi-active states are implemented by forking G.L.
+// G.active is automatically updated in _save()
 function is_multi_active() {
 	return Array.isArray(G.L)
 }
@@ -11188,6 +11286,7 @@ function pop_undo() {
 	}
 }
 
+// Function is overloaded so as to reuse states in single- and multi-active states.
 function log(s) {
 	const log = is_multi_active() ? G.temp_log[R] : G.log
 	if (s === undefined) {
@@ -11233,10 +11332,10 @@ function _fork() {
 	// So that the server creates well-named admin rewind snaps.
 	G.state = L.P
 
-	G.L = Array.from({ length: ROLES.length }, (_, ix) => {
+	G.L = new_array_fill(ROLES.length, ix => {
 		var new_L = _copy_L(ix)
 		// Flag to indicate the fork root (since states can be called recursively)
-		new_L.F = TRUE
+		new_L.F = 1
 		// Set L.A to -1 to indicate that the player on that branch has exited.
 		new_L.A = ix
 		// Temporary per-player undo & log
@@ -11314,7 +11413,8 @@ function _merge_temp_logs(seq = "@") { // log_h2()
 		}
 	}
 
-	for_each_player(player => G.temp_log[player].length = 0)
+	for (let player = 0; player < ROLES.length; ++player)
+		G.temp_log[player].length = 0
 }
 
 // Make the active player inactive.
