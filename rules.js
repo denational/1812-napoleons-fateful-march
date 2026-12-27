@@ -1,7 +1,5 @@
 "use strict"
 
-// TODO: Indecision response.
-
 const RUSSIA = 0
 const FRANCE = 1
 const ROLES = [ "Russia", "France" ]
@@ -101,6 +99,8 @@ const C_DAVOUT_TAKES_COMMAND = 71
 const C_OUTFLANKING_FR_2 = 72
 const C_IX_CORPS_ARRIVES = 73
 const C_XI_CORPS_ARRIVES = 74
+// Used in P.play_battle_events.
+// eslint-disable-next-line no-unused-vars
 const C_CONFUSING_ORDERS = 75
 const C_POOR_COMMUNICATIONS = 76
 const C_POOR_COORDINATION_FR = 77
@@ -4130,7 +4130,7 @@ function placed_orders(type) {
 
 P.execute_orders = script(`
 	eval { log_h2(order_type_name(L.type)) }
-	call_simul change_orders
+	call change_orders
 	if (placed_orders(L.type).length > 0) {
 		call determine_first_player
 		call begin_order_phase_events
@@ -4437,7 +4437,15 @@ class NapoleonChange extends OrderChange {
 	}
 }
 
-P.change_orders = {
+P.change_orders = script(`
+	call_simul do_change_orders
+	if (G.napoleon_change !== undefined) {
+		call_active RUSSIA may_play_indecision { response_to: "nappy_order_change" }
+		eval { delete G.napoleon_change }
+	}
+`)
+
+P.do_change_orders = {
 	_begin() {
 		L.current_type = current_order_type()
 		// Explicitly log order type when the order name is different from the phase name.
@@ -4502,6 +4510,8 @@ P.change_orders = {
 	},
 	confirm() {
 		clear_undo()
+		if (A === FRANCE && map_has(L.changes, L_NAPOLEON))
+			G.napoleon_change = map_get(L.changes, L_NAPOLEON)
 		end_simul()
 	}
 }
@@ -5802,7 +5812,7 @@ function decrement_eliminated(player, area = G.battle) {
 // Main
 P.battles_phase = script(`
 	eval { log_h2("Battles") }
-	call_simul change_orders
+	call change_orders
 	call_active (initiative()) resolve_battles
 	goto clear_movement_flags
 `)
@@ -6402,6 +6412,8 @@ const BEFORE_ASSIGNING_LOSSES_BATTLE_EVENTS = [
 	C_NAPOLEONS_MARSHALS, C_FIERCE_FIGHTING_FR //, C_INFANTRY_SQUARES_RU, C_INFANTRY_SQUARES_FR
 ]
 
+// Called in P.assign_battle_losses
+// eslint-disable-next-line no-unused-vars
 function would_have_fresh_sp(player) {
 	if (!has_fresh_sp(player, G.battle))
 		return false
@@ -6987,7 +6999,7 @@ function has_any_executable_place_depot_order(player) {
 
 P.execute_place_depot_orders = script(`
 	eval { log_h2("Place Depot") }
-	call_simul change_orders
+	call change_orders
 	if (can_apply_event(C_POOR_LOGISTICS)) { // Russia may not use Place Depot orders.
 		call apply_event { card: C_POOR_LOGISTICS }
 	}
@@ -7126,7 +7138,7 @@ function attrition_num_sps_affected() {
 /* ATTRITION PHASE */
 P.attrition = script(`
 	eval { log_h2("Attrition") }
-	call_simul change_orders
+	call change_orders
 	if (can_apply_event(C_FREEZING_WEATHER)) {
 		log "France may not use Forage orders this turn."
 	}
@@ -8407,19 +8419,26 @@ P.bagrations_retreat_resolve = {
 // RU #7: Indecision
 P.may_play_indecision = function() {
 	if (L.response_to === "the_imperial_guard")
-		goto("may_play_indecision_cancel_card", { info: L.response_to })
+		goto("may_play_indecision_cancel_card")
 	else
-		goto("may_play_indecision_cancel_order_change", { info: L.response_to }) // TODO
+		goto("may_play_indecision_cancel_order_change") // TODO
 }
 
 P.may_play_indecision_cancel_card = new MayPlayEvent(
 	C_INDECISION,
-	`cancel the effect of ${format_card(C_THE_IMPERIAL_GUARD)}`
+	`cancel the effect of ${format_card(C_THE_IMPERIAL_GUARD)}`,
+)
+
+P.may_play_indecision_cancel_order_change = new MayPlayEvent(
+	C_INDECISION,
+	`cancel ${format_leader(L_NAPOLEON)}'s order change`,
 )
 
 P.indecision = function() {
-	if (L.info === "the_imperial_guard")
+	if (G.napoleon_change === undefined)
 		goto("indecision_cancel_the_imperial_guard")
+	else
+		goto("indecision_nappy_order_change")
 }
 
 P.indecision_cancel_the_imperial_guard = {
@@ -8436,6 +8455,20 @@ P.indecision_cancel_the_imperial_guard = {
 		end()
 	}
 
+}
+
+P.indecision_nappy_order_change = {
+	prompt() {
+		prompt_card(`Cancel the effect of ${format_leader(L_NAPOLEON)}'s order change (cannot be undone).`)
+		button_confirm()
+	},
+	confirm() {
+		clear_undo()
+		log(`Cancelled ${format_leader(L_NAPOLEON)}'s order change.`)
+		place_order(G.napoleon_change.removed, leader_location(L_NAPOLEON))
+		remove_order(G.napoleon_change.placed)
+		end()
+	}
 }
 
 // RU #8: Fighting Withdrawal
@@ -9277,6 +9310,8 @@ P.fickle_habsburgs = new ConfirmEvent(
 )
 
 // RU #36, FR #16: Infantry Squares
+// Called in P.assign_battle_losses
+// eslint-disable-next-line no-unused-vars
 function has_opponent_played_infantry_squares(player) {
 	return player === RUSSIA
 		? does_battle_event_have_effect(C_INFANTRY_SQUARES_FR)
