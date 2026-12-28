@@ -715,8 +715,8 @@ function on_init() {
 	define_panel("#hand", "hand", 0)
 	define_html_thing("#vp_display", "vp_display", 0)
 
-	// create_window("russian_cards_dialog", "Inspect Russian Cards", update_russian_cards_dialog, true)
-	// create_window("french_cards_dialog", "Inspect French Cards", update_french_cards_dialog, true)
+	create_window("russian_cards_dialog", "Inspect Russian Cards", update_russian_cards_dialog, true)
+	create_window("french_cards_dialog", "Inspect French Cards", update_french_cards_dialog, true)
 
 	/* AREAS */
 	for (let area = FIRST_AREA; area <= LAST_AREA; ++area) {
@@ -1197,6 +1197,49 @@ function define_buttons() {
 	confirm_action_button("end_place_orders", "Done", "You have not yet placed all orders. Confirm passing?")
 
 	action_button("undo", "Undo")
+}
+
+// === UPDATE DIALOGS ===
+function format_card(card, highlight = NONE) {
+	return escape_text(`C${highlight === NONE ? "N" : ROLES[highlight][0]}${card}`)
+}
+
+function print_cards_section(arr, acc, title, list, del = true) {
+	arr.push(`<dt>` + title + ` (` + list.length + `)`)
+	if (list.length > 0) {
+		for (let card of list) {
+			arr.push(`<dd>[${card_ops(card)}] ${format_card(card)}`)
+			if (del)
+				set_delete(acc, card)
+		}
+	} else {
+		arr.push(`<dd>Nothing`)
+	}
+}
+
+function update_cards_dialog(player) {
+	var text = []
+	var cards = []
+	for (let i = first_card(player); i <= last_card(player); ++i)
+		cards.push(i)
+
+	text.push(`<d1>`)
+	if (V.discard)
+		print_cards_section(text, cards, `Discarded Cards`, V.discard[player])
+	print_cards_section(text, cards, `Removed from Play`, V.removed[player])
+	print_cards_section(text, cards, `Set Aside`, V.set_aside[player])
+	print_cards_section(text, cards, `In Hand or Deck`, cards, false)
+	text.push(`</d1>`)
+
+	return text.join("")
+}
+
+function update_russian_cards_dialog() {
+	return update_cards_dialog(RUSSIA)
+}
+
+function update_french_cards_dialog() {
+	return update_cards_dialog(FRANCE)
 }
 
 // === LOG/PROMPT ===

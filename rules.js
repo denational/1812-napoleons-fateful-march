@@ -2044,11 +2044,6 @@ function is_russian_disorganization_and_confusion() {
 	return G.options.russian_confusion
 }
 
-// TODO: Get rid of this (temporary hack to help speed up playtesting)
-function is_leak_hand() {
-	return G.options.leak
-}
-
 // Used in P.do_movement
 // eslint-disable-next-line no-unused-vars
 function is_moscow_bonus_vp() {
@@ -2168,7 +2163,7 @@ function on_setup(scenario, options) {
 	G.attrition_checked = []
 
 	// Has France ever occupied Moscow during the game.
-	G.has_france_occupied_moscow = (scenario === SC_THE_RETREAT_OF_THE_GRANDE_ARMEE)
+	G.has_france_occupied_moscow = (scenario === SC_THE_RETREAT_OF_THE_GRANDE_ARMEE) ? TRUE : FALSE
 
 	// TODO: Optimize G.supply by bitpacking each player's supply into a single array.
 	update_supply()
@@ -2213,9 +2208,6 @@ function log_special_and_optional_rules() {
 		log(`Russian Disorganization & Confusion.`)
 	}
 	log()
-
-	if (is_leak_hand())
-		log_italic("Interrupting cards are only prompted if held by a player.")
 }
 
 function setup_scenario() {
@@ -2268,6 +2260,7 @@ function setup_june() {
 	add_sp(RUSSIA, S_POLOTSK, FRESH_INFANTRY, 1)
 	add_sp(RUSSIA, S_VITEBSK, FRESH_INFANTRY, 1)
 	add_depot(RUSSIA, S_VITEBSK)
+	add_sp(RUSSIA, S_SMOLENSK, FRESH_INFANTRY, 1)
 	add_depot(RUSSIA, S_SMOLENSK)
 	add_sp(RUSSIA, S_BORISOV, FRESH_INFANTRY, 1)
 	add_sp(RUSSIA, S_MOGILEV, FRESH_INFANTRY, 1)
@@ -2300,7 +2293,6 @@ function setup_june() {
 	move_leader(L_JEROME, S_SZCZUCZY)
 	add_sp(FRANCE, S_SZCZUCZY, FRESH_CAVALRY, 2)
 	add_sp(FRANCE, S_SZCZUCZY, FRESH_INFANTRY, 6)
-	add_sp(FRANCE, S_SUWALKI, FRESH_CAVALRY, 1)
 	add_sp(FRANCE, S_GRAND_DUCHY_OF_WARSAW_NORTH, FRESH_INFANTRY, 2)
 	move_leader(L_SCHWARZENBERG, S_GRAND_DUCHY_OF_WARSAW_SOUTH)
 	add_sp(FRANCE, S_GRAND_DUCHY_OF_WARSAW_SOUTH, FRESH_AUSTRIAN_INFANTRY, 3)
@@ -2392,7 +2384,7 @@ function setup_july() {
 	add_sp(FRANCE, S_KOKHANOVO, EXHAUSTED_INFANTRY, 1)
 	add_sp(FRANCE, S_ORSHA, FRESH_CAVALRY, 1)
 	move_leader(L_SCHWARZENBERG, S_NESVICH)
-	add_sp(FRANCE, S_NESVICH, FRESH_AUSTRIAN_INFANTRY, 1)
+	add_sp(FRANCE, S_NESVICH, FRESH_AUSTRIAN_INFANTRY, 2)
 	add_sp(FRANCE, S_NESVICH, EXHAUSTED_AUSTRIAN_INFANTRY, 1)
 	add_sp(FRANCE, S_SLUTSK, FRESH_CAVALRY, 1)
 	add_sp(FRANCE, S_PRUZHANY, FRESH_INFANTRY, 2)
@@ -2444,6 +2436,7 @@ function setup_aug() {
 	move_leader(L_WITTGENSTEIN, S_SEVEZH)
 	add_sp(RUSSIA, S_SEVEZH, FRESH_INFANTRY, 2)
 	add_sp(RUSSIA, S_SEVEZH, EXHAUSTED_INFANTRY, 1)
+	add_sp(RUSSIA, S_OSTROV, FRESH_INFANTRY, 1)
 	move_leader(L_DE_TOLLY, S_SMOLENSK)
 	add_sp(RUSSIA, S_SMOLENSK, FRESH_INFANTRY, 8)
 	add_sp(RUSSIA, S_SMOLENSK, FRESH_CAVALRY, 2)
@@ -2605,14 +2598,15 @@ function setup_oct() {
 	add_sp(RUSSIA, S_KOVEL, FRESH_INFANTRY, 1)
 	add_sp(RUSSIA, S_LUTSK, FRESH_INFANTRY, 1)
 	add_depot(RUSSIA, S_LUTSK)
+	add_depot(RUSSIA, S_ZHITOMIR)
 	add_sp(RUSSIA, S_MOZYR, FRESH_INFANTRY, 1)
 	add_depot(RUSSIA, S_MOZYR)
 	add_sp(RUSSIA, S_KIEV, FRESH_INFANTRY, 1)
 	add_depot(RUSSIA, S_KIEV)
 
-	move_leader(L_ALEXANDER, POOL)
-	move_leader(L_DE_TOLLY, POOL)
-	move_leader(L_BAGRATION, POOL)
+	move_leader(L_ALEXANDER, OUT_OF_PLAY)
+	move_leader(L_DE_TOLLY, OUT_OF_PLAY)
+	move_leader(L_BAGRATION, OUT_OF_PLAY)
 
 	/* FRANCE */
 	add_sp(FRANCE, S_PRUSSIA_SOUTH, FRESH_INFANTRY, 1)
@@ -2659,6 +2653,8 @@ function setup_oct() {
 	add_depot(FRANCE, S_MOSCOW)
 	add_sp(FRANCE, FRENCH_CASUALTIES, FRESH_INFANTRY, 16)
 	add_sp(FRANCE, FRENCH_CASUALTIES, FRESH_CAVALRY, 6)
+
+	move_leader(L_JEROME, OUT_OF_PLAY)
 
 	/* DEVASTATION */
 	set_devastation(S_SUWALKI, 1)
@@ -3209,6 +3205,7 @@ P.add_winter_cards = function() {
 		G.deck[player] = G.deck[player].filter(card => card_season(card) !== SUMMER)
 		G.hand[player] = G.hand[player].filter(card => card_season(card) !== SUMMER)
 		G.deck[player] = G.deck[player].concat(G.set_aside[player])
+		G.set_aside[player].length = 0
 		reshuffle_deck(player)
 	})
 	log()
@@ -3698,6 +3695,7 @@ P.play_card_for_orders = {
 	undo() {
 		uncommit_card(L.card)
 		return_from_discard(L.card)
+		G.temp_log[A].pop()
 		L.card = -1
 	},
 	confirm() {
@@ -4331,11 +4329,6 @@ class ChangeOrderTo extends OrderChange {
 	}
 }
 
-function undo_discard(card) {
-	set_delete(G.discard[card_owner(card)], card)
-	add_to_hand(card)
-}
-
 class DiscardCardToPlace extends OrderChange {
 	on_begin() {
 		L.discarded = -1
@@ -4369,7 +4362,7 @@ class DiscardCardToPlace extends OrderChange {
 		if (map_has(new_L.changes, this.leader)) {
 			this._revert(new_L)
 		} else {
-			undo_discard(new_L.discarded)
+			return_from_discard(new_L.discarded)
 			new_L.discarded = -1
 		}
 	}
@@ -4720,6 +4713,9 @@ function prompt_select_force(action) {
 		msg = `Select up to 4 SPs (at least 1) to ${action} from ${format_area(L.area)}.`
 	}
 
+	if (count_moving_sps(L.area) === count_sps(A, L.area) && num_leaders_selected_to_move() < L.leaders.length)
+		msg += ` Cannot willingly leave a leader behind with no SPs.`
+
 	if (action === RETREAT_MOVE) {
 		if (L.count > 4 && !any_leader_selected_to_move())
 			msg += ` All SPs in the retreating force beyond the first four fresh SPs will be exhausted.`
@@ -4825,6 +4821,9 @@ function check_platov_restriction(area) {
 }
 
 function can_move_with_selection(action, max = maximum_sps_selectable()) {
+	if (count_moving_sps(L.area) === count_sps(A, L.area) && num_leaders_selected_to_move() < L.leaders.length)
+		return false
+
 	switch (action) {
 	case NORMAL_MOVE:
 		return L.count > 0 && L.count <= max && can_alexander_be_babysitted()
@@ -4929,7 +4928,7 @@ P.select_force = {
 function log_move_selection() {
 	const verb = current_move_type()[0].toUpperCase() + current_move_type().substring(1) + "d"
 	log(`${verb} from ${format_area(L.area)}`)
-	for (let leader of leaders_at_area(A, L.area)) {
+	for (let leader of moving_leaders()) {
 		if (is_seniormost_leader(leader, L.area))
 			logi(format_leader(leader))
 		else
@@ -5124,7 +5123,6 @@ P.move = {
 		if (G.move.allowance > 0) {
 			prompt(`Select destination to move (${G.move.allowance} remaining MPs).`)
 			valid_move_destinations(last_moved_area(), G.move.allowance).forEach(action_area)
-			// TODO: Fix bug where forces can still end movement in an illegal area.
 			button_done(could_end_movement())
 		} else {
 			prompt(`Move force: All done.`)
@@ -5158,29 +5156,32 @@ P.moscow_bonus_vp = function() {
 const EVENTS_APPLIED_DURING_MOVEMENT = [ C_PRIDE_AND_HESITATION, C_HOLY_MOTHER_RUSSIA_FR, C_DISORDERLY_MARCH ]
 
 P.do_movement = script(`
-	set L.city_ablaze (A === FRANCE && is_key_city(L.to) && !has_any_sp(L.to))
-
-	// France gains +5 VP for capturing Moscow in some scenarios.
-	if (A === FRANCE && L.to === S_MOSCOW && is_moscow_bonus_vp()) {
-		call moscow_bonus_vp
-	}
+	set L.city_ablaze (could_play_city_ablaze(L.from, L.to))
+	set L.mt (current_move_type())
 
 	// If the destination is a VP area, increase VP.
 	if (is_vp_area(L.to) && !is_friendly_controlled(A, L.to) && !has_enemy_sp(A, L.to)) {
+		if (A === FRANCE && L.to === S_MOSCOW && is_moscow_bonus_vp()) {
+			call moscow_bonus_vp
+		}
 		eval { increase_vp(A, area_vp(L.to)) }
 	}
 
 	// Check events that might cause VP shifts.
-	for L.card in EVENTS_APPLIED_DURING_MOVEMENT {
-		if (can_apply_event(L.card)) {
-			eval { apply_event(L.card) }
+	if (L.mt === NORMAL_MOVE) {
+		for L.card in EVENTS_APPLIED_DURING_MOVEMENT {
+			if (can_apply_event(L.card)) {
+				eval { apply_event(L.card) }
+			}
 		}
 	}
 
 	// If this move triggers/reinforces a battle, the player should confirm it.
 	if (has_enemy_sp(A, L.to)) {
 		call confirm_battle { area: L.to }
-		set G.move.allowance 0
+		if (L.mt === NORMAL_MOVE) {
+			set G.move.allowance 0
+		}
 	}
 
 	// Do the actual movement.
@@ -5204,8 +5205,10 @@ P.do_movement = script(`
 
 	// Confirm player switch for Russia to play RU #20 City Ablaze!
 	if (L.city_ablaze) {
-		call city_ablaze_warn
-		call_opponent may_play_city_ablaze
+		if (A === FRANCE) {
+			call city_ablaze_warn
+		}
+		call_active RUSSIA may_play_city_ablaze { info: (A === FRANCE ? L.to : L.from) }
 	}
 
 	// Remove enemy depot.
@@ -5535,7 +5538,7 @@ P.evade = script(`
 			call_active L.evader eliminate_all_sps { area: L.area }
 		}
 		if (has_friendly_sp(L.evader, L.area)) {
-			call perform_movement { from: L.area, to: L.destination }
+			call do_movement { from: L.area, to: L.destination }
 			call clear_movement { area: L.destination }
 			call increase_devastation { area: L.area }
 		}
@@ -6455,7 +6458,6 @@ P.assign_battle_losses = script(`
 	call assign_losses
 `)
 
-// TODO: Handle case of finding whether opponent would eliminate.
 P.assign_losses = script(`
 	set L.count 0
 	set L.cavalry_loss false
@@ -6807,7 +6809,7 @@ P.retreat = script(`
 		if (count_moving_sps(G.battle) > 4 && !any_leader_selected_to_move()) {
 			call exhaust_excess_sps
 		}
-		call perform_movement { from: G.battle, to: L.destination }
+		call do_movement { from: G.battle, to: L.destination }
 		call clear_movement { area: L.destination }
 	}
 `)
@@ -7859,7 +7861,7 @@ function end_event(event, no_log) {
 P.event = script(`
 	// L.card, L.delayed_log?
 	eval { begin_event(L.card) }
-	call (event_state(L.card))
+	call (event_state(L.card)) { info: L.info }
 	call event_done
 	// if (L.delayed_log) {
 	//	call delayed_log { card: L.card }
@@ -8421,7 +8423,7 @@ P.may_play_indecision = function() {
 	if (L.response_to === "the_imperial_guard")
 		goto("may_play_indecision_cancel_card")
 	else
-		goto("may_play_indecision_cancel_order_change") // TODO
+		goto("may_play_indecision_cancel_order_change")
 }
 
 P.may_play_indecision_cancel_card = new MayPlayEvent(
@@ -8921,6 +8923,14 @@ P.overstretched_logistics_resolve = {
 }
 
 // RU #22: City Ablaze!
+function could_play_city_ablaze(from, to) {
+	if (A === RUSSIA && (phase() !== EVADE && phase() !== PHASE_BATTLES_PHASE))
+		return false
+	if (A === RUSSIA)
+		return is_key_city(from) && (count_moving_sps(from) === count_sps(RUSSIA, from))
+	return is_key_city(to) && !has_any_sp(to)
+}
+
 P.city_ablaze_warn = new ConfirmEvent(
 	`Russia may play ${format_card(C_CITY_ABLAZE)}. Confirm move?`,
 	false,
@@ -8934,7 +8944,7 @@ P.may_play_city_ablaze = new MayPlayEvent(
 )
 
 P.city_ablaze = script(`
-	call set_devastation { area: last_moved_area(), amount: 3 }
+	call set_devastation { area: L.info, amount: 3 }
 	call shift_vp { in_favor_of: RUSSIA, amount: 1 }
 	if (initiative() === FRANCE) {
 		call shift_initiative { in_favor_of: RUSSIA, amount: 1 }
@@ -9439,7 +9449,6 @@ P.command_friction_resolve = new DesignateArea(
 	areas_with_multiple_enemy_leaders,
 )
 
-// TODO: Handle undo.
 P.command_friction_discard_card = script(`
 	eval { set_active_event(C_COMMAND_FRICTION) }
 	call discard_card
@@ -11051,6 +11060,26 @@ function has_depot_within_four_road_connections(player, area) {
 	return false
 }
 
+// === FUZZER ASSERTS ===
+function on_assert() {
+	// assert_lone_leaders()
+}
+
+function assert_lone_leaders() {
+	for (let leader of ALL_LEADERS) {
+		if (leader_on_map(leader)) {
+			assert(has_friendly_sp(leader_faction(leader), leader_location(leader)),
+		 	`${data.leaders[leader].short_name} is alone at ${area_name(leader_location(leader))}.`)
+		}
+	}
+}
+
+// Convenient assertion function without having to separate tests.
+function assert(condition, err_msg) {
+	if (globalThis.RTT_FUZZER && !condition)
+		throw new Error(err_msg)
+}
+
 // === PROMPT/LOG HELPERS ===
 function prompt_card(text, card = G.event[A]) {
 	if (card > -1)
@@ -12507,10 +12536,4 @@ function map_group_by(items, callback) {
 		}
 	}
 	return groups
-}
-
-// Convenient assertion function without having to separate tests.
-function assert(condition, err_msg) {
-	if (globalThis.RTT_FUZZER && !condition)
-		throw new Error(err_msg)
 }
