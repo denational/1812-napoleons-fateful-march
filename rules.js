@@ -576,6 +576,8 @@ function discard_or_remove_card(card) {
 
 function return_dummy(player) {
 	add_to_hand(dummy(player))
+	if (set_has(discard_pile(player), dummy(player)))
+		set_delete(discard_pile(player), dummy(player))
 }
 
 function reshuffle_deck(player) {
@@ -1477,7 +1479,7 @@ function set_devastation(area, level = 1) {
 	map_set(G.devastation, area, level)
 }
 
-function increase_devastation(area, amount) {
+function increase_devastation(area, amount = 1) {
 	if (devastation(area) < 3)
 		set_devastation(area, Math.min(3, devastation(area) + amount))
 }
@@ -1692,16 +1694,16 @@ function absolute_view() {
 	V.set_aside = G.set_aside
 	V.depots = G.depots
 	V.devastation = G.devastation
-	V.persistent_events = G.persistent_events
+	V.persistent_events = G.events
 	V.move = G.move
 	V.phase = G.phase
 	V.battles = G.battles
+	V.hand_length = G.hand?.map(hand => hand?.length ?? 0)
 }
 
 function filter_view(role) {
 	V.current_hand = G.hand?.[role] ?? []
 	V.committed_cards = G.committed_cards?.[role] ?? []
-	V.hand_length = G.hand?.map(hand => hand?.length ?? 0)
 	V.num_enemy_committed_cards = G.committed_cards?.[opponent(role)]?.length ?? 0
 
 	V.selected_orders = G.selected_orders?.[role] ?? []
@@ -1793,7 +1795,7 @@ function sp_exists(sp) {
 		&& sp_type(sp) === sp_type(s)
 		&& sp_strength(sp) === sp_strength(s)
 		&& sp_from(sp) === sp_from(s)
-		&& sp_moving(sp) === sp_moving(s)
+		// && sp_moving(sp) === sp_moving(s)
 	}) ?? false
 }
 
@@ -1823,7 +1825,7 @@ function is_visible_sp(sp) {
 	return sp_type(vsp) === sp_type(sp)
 	&& sp_strength(vsp) === sp_strength(sp)
 	&& sp_from(vsp) === sp_from(sp)
-	&& sp_moving(vsp) === sp_moving(sp)
+	// && sp_moving(vsp) === sp_moving(sp)
 }
 
 function update_visible_sps() {
@@ -2117,7 +2119,7 @@ function on_setup(scenario, options) {
 
 	// Map of events that have some effect at this time, with some information.
 	// Used for both transient and permanent effects.
-	G.persistent_events = []
+	G.events = []
 
 	// The current event that is being played by each player.
 	// Is an array because some states allow players to play/resolve events simultaneously.
@@ -2772,7 +2774,7 @@ class PlayEvents {
 }
 
 // Standard template for a player to designate an area.
-// Provides options to either uplevel the selection or save it to G.persistent_events.
+// Provides options to either uplevel the selection or save it to G.events.
 class DesignateArea {
 	constructor(text, inactive, area_callback, should_not_log, should_return_area) {
 		this.text = text
@@ -3527,7 +3529,7 @@ P.resources_phase_draw_cards = function() {
 
 // CLEANUP //
 P.cleanup_resources_phase = function() {
-	map_filter(G.persistent_events, (_, info) => info.remove > turn())
+	map_filter(G.events, (_, info) => info.remove > turn())
 	end()
 }
 
@@ -4498,7 +4500,8 @@ P.do_change_orders = {
 	leader_button(leader) { this.states[L.state].on_leader_button(leader) },
 	_undo(new_L) { this.states[new_L.state]._undo?.(new_L) },
 	pass() {
-		log(`${ROLES[A]} did not change orders.`)
+		if (L.changes.length === 0)
+			log(`${ROLES[A]} did not change orders.`)
 		this.confirm()
 	},
 	confirm() {
@@ -4585,6 +4588,8 @@ function filter_executable_orders(type) {
 		case EVADE:
 			return has_battle(area)
 			&& (!is_event_active(C_UNSUCCESSFUL_DISENGAGEMENT) || !set_has(event_keyword(C_UNSUCCESSFUL_DISENGAGEMENT, "cancelled"), order))
+		case RALLY:
+			return has_exhausted_sp(player, area)
 		case COSSACK_RAID:
 			return has_cossack(player, area) && get_all_adjacent(area).some(a => has_enemy_sp(player, a))
 		}
@@ -5441,7 +5446,7 @@ function build_cavalry_patrols_view(player, area) {
 		logi("SPs")
 		for (let sp of enemy_sps_at_area(player, area))
 			set_add(cavalry_patrols.sps, sp)
-		for (let type of sp_types_at_area(player, area))
+		for (let type of sp_types_at_area(opponent(player), area))
 			logii(`${count_sps_of_type(opponent(player), type, area)} ${sp_type_name(type)}`)
 	}
 	if (has_enemy_order(player, area)) {
@@ -5754,6 +5759,7 @@ function remove_battle_event(event, area = G.battle) {
 }
 
 function is_battle_event_active(event, area = G.battle) {
+	console.log(area)
 	return set_has(battle_entry(area).events, event)
 }
 
@@ -5812,7 +5818,6 @@ function decrement_eliminated(player, area = G.battle) {
 }
 
 /* BATTLES PHASE */
-// Main
 P.battles_phase = script(`
 	eval { log_h2("Battles") }
 	call change_orders
@@ -5820,9 +5825,8 @@ P.battles_phase = script(`
 	goto clear_movement_flags
 `)
 
-// Resolve Battles
 function battle_bucket(area) {
-	const att = attacker(), def = defender()
+	const att = attacker(area), def = defender(area)
 	if (has_friendly_leader(att, area) && has_friendly_leader(def, area))
 		return BATTLES_WHERE_BOTH_SIDES_HAVE_LEADERS
 	if (has_friendly_leader(att, area) || has_friendly_leader(def, area))
@@ -5922,8 +5926,9 @@ P.battle = script(`
 		call_active (player_eliminated_early()) eliminate_all_sps
 		goto end_battle
 	}
-	call play_battle_events
+	// TODO: Handle Fortifications event.
 	call reveal_defend_orders
+	call play_battle_events
 	call calculate_combat_value
 	call roll_battle_die
 	call check_battle_table
@@ -6214,7 +6219,7 @@ function sp_combat_value(sp) {
 
 	if (
 		is_cavalry(type)
-		&& can_apply_event(C_INFANTRY_SQUARES_RU, player) || can_apply_event(C_INFANTRY_SQUARES_FR, player)
+		&& (can_apply_event(C_INFANTRY_SQUARES_RU, player) || can_apply_event(C_INFANTRY_SQUARES_FR, player))
 	)
 		return 0
 
@@ -6478,7 +6483,7 @@ P.assign_losses = script(`
 		}
 		incr L.count
 	}
-	if (!has_fresh_sp(A, G.battle) && L.opponent_has) {
+	if (has_friendly_sp(A, G.battle) && !has_fresh_sp(A, G.battle) && L.opponent_has) {
 		call eliminate_all_sps { area: G.battle }
 	}
 	if (!has_friendly_sp(A, G.battle) && has_friendly_leader(A, G.battle)) {
@@ -6787,7 +6792,7 @@ P.post_battle_resolution = script(`
 		call eliminate_leader { area: G.battle }
 	}
 	if (has_friendly_depot(A, G.battle)) {
-		call remove_depot
+		call remove_depot { area: G.battle }
 		goto discard_card
 	}
 `)
@@ -6878,9 +6883,11 @@ function num_post_battle_card_draws() {
 			++num_cards[player]
 
 		if (battle_winner() === player) {
-			for (let event of POST_BATTLE_CARD_DRAW_EVENTS.filter(card => card_owner(card) === player)) {
-				log(`${format_card(event)}: ${ROLES[player]} draws an additional card.`)
-				++num_cards[player]
+			for (let event of POST_BATTLE_CARD_DRAW_EVENTS) {
+				if (card_owner(event) === player && can_apply_event(event)) {
+					log(`${format_card(event)}: ${ROLES[player]} draws an additional card.`)
+					++num_cards[player]
+				}
 			}
 		}
 	})
@@ -7673,7 +7680,7 @@ P.end_turn = function() {
 		increase_vp(initiative(), 1)
 	}
 
-	map_filter(G.persistent_events, (_, info) => info.remove > turn())
+	map_filter(G.events, (_, info) => info.remove > turn())
 
 	if (!check_sudden_death())
 		end()
@@ -7784,11 +7791,11 @@ function set_active_event(event, player = card_owner(event)) {
 }
 
 function add_persistent_event(event = active_event(), keywords = {}) {
-	map_set(G.persistent_events, event, Object.assign({ remove: remove_when(event) }, keywords))
+	map_set(G.events, event, Object.assign({ remove: remove_when(event) }, keywords))
 }
 
 function delete_persistent_event(event = active_event()) {
-	map_delete(G.persistent_events, event)
+	map_delete(G.events, event)
 }
 
 function remove_when(event) {
@@ -7802,11 +7809,11 @@ function remove_when(event) {
 }
 
 function is_event_active(event) {
-	return map_has(G.persistent_events, event)
+	return map_has(G.events, event)
 }
 
 function event_keyword(event, keyword, fallback = null) {
-	return map_get(G.persistent_events, event, null)?.[keyword] ?? fallback
+	return map_get(G.events, event, null)?.[keyword] ?? fallback
 }
 
 function can_play_event(event) {
@@ -7823,9 +7830,10 @@ function is_battle_event(event) {
 }
 
 function can_apply_event(event, ...args) {
-	if (is_battle_event(event) && (phase() !== PHASE_BATTLES_PHASE || !does_battle_event_have_effect(event)))
-		return false
-	else if (!is_event_active(event))
+	if (is_battle_event(event)) {
+		if (phase() !== PHASE_BATTLES_PHASE || !does_battle_event_have_effect(event))
+			return false
+	} else if (!is_event_active(event))
 		return false
 	const pred = X[event_state(event)]
 	if (typeof pred === "function")
@@ -8057,8 +8065,9 @@ P.increase_devastation = {
 }
 
 P.increase_devastation_auto = function() {
+	L.amount ??= 1
 	if (devastation(L.area) < 3)
-		increase_devastation(L.area)
+		increase_devastation(L.area, L.amount)
 	log(`Devastation at ${format_area(L.area)} increased to ${devastation(L.area)}.`)
 	end()
 }
@@ -9166,13 +9175,15 @@ P.cavalry_screening = new PlaceOrdersOfType(EVADE, 2, area => has_cavalry(A, are
 P.devastated_landscape = script(`
 	call devastated_landscape_confirm
 	eval { add_persistent_event(C_DEVASTATED_LANDSCAPE) }
-	goto_simul devastated_landscape_execute
+	call_simul devastated_landscape_execute
+	log "The effect of all Devastation markers is doubled this turn."
 `)
 
 P.devastated_landscape_confirm = new ConfirmEvent(
 	`Confirm event play? (cannot be undone)`,
 	false,
-	`leave behind barren lands`
+	`leave behind barren lands`,
+	true
 )
 
 // NOTE: event_done has to use 'call' since the script runs forked.
@@ -9220,7 +9231,8 @@ P.remove_all_forage_orders = {
 P.devastated_landscape_effect_confirm = new ConfirmEvent(
 	`The effect of all Devastation markers is doubled this turn.`,
 	false,
-	`suffer from scorched earth`
+	`suffer from scorched earth`,
+	true
 )
 
 // RU #31: Stoic Infantry
@@ -9247,6 +9259,7 @@ P.stoic_infantry_apply = script(`
 	set L.count (stoic_infantry_count())
 	while (L.count > 0) {
 		call rally_sp { area: G.battle, type: EXHAUSTED_INFANTRY, strength: null, from: null, moving: null }
+		decr L.count
 	}
 `)
 
@@ -10362,7 +10375,7 @@ P.napoleons_marshals = new ConfirmEvent(
 	`rely on its energetic marshals`
 )
 
-P.napoleons_marshals_apply = function() { goto("rally_sp", { area: G.battle, strength: null, moving: null }) }
+P.napoleons_marshals_apply = function() { goto("rally_sp", { area: G.battle, strength: null, from: null, moving: null }) }
 
 // FR #34: Fierce Fighting
 C.fierce_fighting_fr = function() { return has_friendly_leader(FRANCE, G.battle) }

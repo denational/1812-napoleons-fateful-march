@@ -9,4 +9,3 @@ data.js: tools/gendata.js tools/mapped_connections.csv
 
 layout.js: tools/layout.svg
 	node ../../tools/parse-layout tools/layout.svg > layout.js
-
