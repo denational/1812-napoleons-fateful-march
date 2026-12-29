@@ -1880,9 +1880,7 @@ const data = {
 			"supply": false,
 			"depot": false,
 			"vp": 0,
-			"track": [
-				115
-			],
+			"track": [],
 			"road": [
 				93,
 				95
@@ -1959,7 +1957,8 @@ const data = {
 			"depot": false,
 			"vp": 0,
 			"track": [
-				96
+				96,
+				115
 			],
 			"road": [],
 			"bridge": [],
@@ -2309,7 +2308,7 @@ const data = {
 			"depot": false,
 			"vp": 0,
 			"track": [
-				94,
+				98,
 				114
 			],
 			"road": [
@@ -3822,7 +3821,7 @@ const data = {
 			114
 		],
 		[
-			94,
+			98,
 			115
 		],
 		[
@@ -4295,7 +4294,7 @@ const data = {
 			"id": 12,
 			"who": 0,
 			"name": "Outflanking",
-			"state_name": "outflanking_ru",
+			"state_name": "outflanking",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
@@ -4438,7 +4437,7 @@ const data = {
 			"id": 25,
 			"who": 0,
 			"name": "Exhausting March",
-			"state_name": "exhausting_march_1",
+			"state_name": "exhausting_march",
 			"season": 2,
 			"type": 3,
 			"ops": 3,
@@ -4449,7 +4448,7 @@ const data = {
 			"id": 26,
 			"who": 0,
 			"name": "Exhausting March",
-			"state_name": "exhausting_march_2",
+			"state_name": "exhausting_march",
 			"season": 2,
 			"type": 3,
 			"ops": 3,
@@ -4559,7 +4558,7 @@ const data = {
 			"id": 36,
 			"who": 0,
 			"name": "Infantry Squares",
-			"state_name": "infantry_squares",
+			"state_name": "infantry_squares_ru",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
@@ -4768,7 +4767,7 @@ const data = {
 			"id": 55,
 			"who": 1,
 			"name": "Hard Marching",
-			"state_name": "hard_marching_1",
+			"state_name": "hard_marching",
 			"season": 0,
 			"type": 1,
 			"ops": 4,
@@ -4779,7 +4778,7 @@ const data = {
 			"id": 56,
 			"who": 1,
 			"name": "Hard Marching",
-			"state_name": "hard_marching_2",
+			"state_name": "hard_marching",
 			"season": 0,
 			"type": 1,
 			"ops": 4,
@@ -4823,7 +4822,7 @@ const data = {
 			"id": 60,
 			"who": 1,
 			"name": "Outflanking",
-			"state_name": "outflanking_fr_1",
+			"state_name": "outflanking",
 			"season": 0,
 			"type": 2,
 			"ops": 4,
@@ -4856,7 +4855,7 @@ const data = {
 			"id": 63,
 			"who": 1,
 			"name": "Fast Marching",
-			"state_name": "fast_marching_1",
+			"state_name": "fast_marching",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
@@ -4867,7 +4866,7 @@ const data = {
 			"id": 64,
 			"who": 1,
 			"name": "Fast Marching",
-			"state_name": "fast_marching_2",
+			"state_name": "fast_marching",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
@@ -4933,7 +4932,7 @@ const data = {
 			"id": 70,
 			"who": 1,
 			"name": "Infantry Squares",
-			"state_name": "infantry_squares",
+			"state_name": "infantry_squares_fr",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
@@ -4955,7 +4954,7 @@ const data = {
 			"id": 72,
 			"who": 1,
 			"name": "Outflanking",
-			"state_name": "outflanking_fr_2",
+			"state_name": "outflanking",
 			"season": 2,
 			"type": 2,
 			"ops": 3,

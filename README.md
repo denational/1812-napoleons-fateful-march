@@ -1,1 +1,3 @@
-1812: Napoleon's Fateful March implementation for Rally-the-Troops!
+This game is implemented with the generous permission of VUCA Simulations.
+
+Rules and art copyright 2023 Brunken & Gebhardt GmbH.
