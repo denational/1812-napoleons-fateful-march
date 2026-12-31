@@ -1,5 +1,5 @@
 // === 1812 FRAMEWORK ===
-// NOTE: See MODIFICATIONS.md for a comprehensive overview.
+// See MODIFICATIONS.md for a
 
 /* MODIFIED FRAMEWORK FOR 1812 */
 
@@ -48,8 +48,8 @@ function shuffle_bigint(list) {
 	}
 }
 
-// NOTE: Multi-active states in 1812 are handled differently from other RTT games.
-// We fork G.L into an array, which gives us more freedom to do things not usually possible within the framework.
+// Multi-active states are implemented by forking G.L.
+// G.active is automatically updated in _save()
 function is_multi_active() {
 	return Array.isArray(G.L)
 }
@@ -118,6 +118,7 @@ function pop_undo() {
 	}
 }
 
+// Function is overloaded so as to reuse states in single- and multi-active states.
 function log(s) {
 	const log = is_multi_active() ? G.temp_log[R] : G.log
 	if (s === undefined) {
@@ -163,10 +164,10 @@ function _fork() {
 	// So that the server creates well-named admin rewind snaps.
 	G.state = L.P
 
-	G.L = Array.from({ length: ROLES.length }, (_, ix) => {
+	G.L = new_array_fill(ROLES.length, ix => {
 		var new_L = _copy_L(ix)
 		// Flag to indicate the fork root (since states can be called recursively)
-		new_L.F = TRUE
+		new_L.F = 1
 		// Set L.A to -1 to indicate that the player on that branch has exited.
 		new_L.A = ix
 		// Temporary per-player undo & log
@@ -204,13 +205,48 @@ function _join() {
 		_merge_temp_logs()
 	} else {
 		// Stack per-player logs in ascending order of index.
-		for_each_player(player => {
+		for (let player = 0; player < ROLES.length; ++player) {
 			G.log.push(...G.temp_log[player])
 			G.temp_log[player].length = 0
-		})
+		}
 	}
 	G.L = L = { A: (A = null), P: G.L[0].P, L: G.L[0].L }
 	G.undo.length = 0
+}
+
+function _merge_temp_logs(seq = "@") { // log_h2()
+	var i, p, ixs = [], prev = [], next, start, temp
+
+	for (p = 0; p < ROLES.length; ++p) {
+		ixs[p] = []
+		prev[p] = 0
+		for (i = 1; i < G.temp_log[p].length; ++i) {
+			if (G.temp_log[p][i].startsWith(seq))
+				ixs[p].push(i)
+		}
+		ixs[p].push(G.temp_log[p].length)
+	}
+
+	while (ixs.some(list => list.length > 0)) {
+		temp = null
+		for (p = 0; p < ROLES.length; ++p) {
+			if (ixs[p].length > 0) {
+				next = ixs[p].shift()
+				start = prev[p]
+				if (G.temp_log[p][start]?.startsWith(seq)) {
+					if (G.temp_log[p][start] === temp)
+						start += 2
+					else
+						temp = G.temp_log[p][start]
+				}
+				G.log.push(...G.temp_log[p].slice(start, next))
+				prev[p] = next
+			}
+		}
+	}
+
+	for (let player = 0; player < ROLES.length; ++player)
+		G.temp_log[player].length = 0
 }
 
 // Make the active player inactive.
@@ -1268,10 +1304,4 @@ function map_group_by(items, callback) {
 		}
 	}
 	return groups
-}
-
-// Convenient assertion function without having to separate tests.
-function assert(condition, err_msg) {
-	if (globalThis.RTT_FUZZER && !condition)
-		throw new Error(err_msg)
 }

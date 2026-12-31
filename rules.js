@@ -859,6 +859,13 @@ function could_relocate(leader, supply, area) {
 	return has_friendly_sp(player, area) && (!supply || is_area_in_supply(player, area))
 }
 
+function update_leader_from(leader, from) {
+	G.leaders[leader] = pack_leader_entry(
+		leader, decode_leader_moved(G.leaders[leader]), is_leader_moving(leader),
+		leader_location(leader), decode_leader_strength(G.leaders[leader]), from
+	)
+}
+
 /* ORDERS */
 function order_owner(order) {
 	return data.orders[order].owner
@@ -1302,6 +1309,17 @@ function all_player_from(player, area) {
 			set_add(froms, sp_from(sp))
 	})
 	return froms.filter(on_map)
+}
+
+function update_player_from(player, area, new_from) {
+	for (let leader of leaders_at_area(player, area))
+		update_leader_from(leader, new_from)
+	friendly_sps_at_area(player, area)?.forEach(sp => {
+		if (sp_from(sp) !== new_from) {
+			remove_sp_entry(sp, sp_num(sp))
+			add_sp(sp_player(sp), sp_area(sp), sp_type(sp), sp_num(sp), sp_strength(sp), new_from, sp_moving(sp))
+		}
+	})
 }
 
 /* TIME */
@@ -2715,7 +2733,7 @@ function setup_oct() {
 // === STATE TEMPLATES ===
 // Simple string replacer to evaluate static strings stored in instantiations of state templates.
 function eval_static_text(text) {
-	text = text.replace(/\{R\}/g, ROLES[A]) // Active player
+	text = text.replace(/\{A\}/g, ROLES[A]) // Active player
 	text = text.replace(/\{I\}/g, ROLES[opponent(A)]) // Inactive player
 	text = text.replace(/\{S\}/g, () => format_area(L.area)) // Area
 	text = text.replace(/\{L\}/g, () => format_leader(L.leader)) // Leader
@@ -3050,9 +3068,7 @@ class SPOperation {
 		}
 	}
 	sp(sp) {
-		if (is_multi_active())
-			L.sp = sp
-		push_undo()
+		push_undo({ sp })
 		this.oc(sp)
 		end()
 	}
@@ -3240,7 +3256,7 @@ P.free_replacements = {
 	_begin() {
 		log_h2("Free Replacements")
 		L.areas = INFANTRY_REPLACEMENT_AREAS[A].filter(area => is_friendly_controlled(A, area))
-		L.received = []
+		L.any = L.areas.length > 0 ? TRUE : FALSE
 		L.state = Object.keys(this.states).find(state => this.states[state]._eligible(A))
 		log(ROLES[A])
 	},
@@ -3253,8 +3269,7 @@ P.free_replacements = {
 				L.areas.forEach(action_area)
 			},
 			on_area(area) {
-				L.received.push(area)
-				push_undo()
+				push_undo({ area })
 				add_sp(A, area, FRESH_INFANTRY, 1)
 				set_delete(L.areas, area)
 				logi(format_area(area))
@@ -3263,9 +3278,9 @@ P.free_replacements = {
 					advance_local_state()
 			},
 			_undo(new_L) {
-				const area = new_L.received.pop()
-				set_add(new_L.areas, area)
-				remove_sp(A, area, FRESH_INFANTRY, 1)
+				set_add(new_L.areas, new_L.area)
+				remove_sp(A, new_L.area, FRESH_INFANTRY, 1)
+				delete new_L.area
 			}
 		},
 		"cossack_replacements": {
@@ -3298,7 +3313,7 @@ P.free_replacements = {
 	_undo(new_L) { this.states[new_L.state]._undo?.(new_L) },
 	confirm() {
 		push_undo()
-		if (L.received.length === 0)
+		if (!L.any)
 			logi(`Nothing`)
 		end()
 	},
@@ -3328,10 +3343,8 @@ function could_receive_reinforcement(player, type) {
 P.additional_replacements = {
 	_begin() {
 		log_h2("Additional Replacements")
-		L.discarded = []
 		L.type = -1
 		L.count = 0
-		L.reinforced = []
 		L.state = has_any_card(A) ? "discard_card" : "all_done"
 	},
 	inactive: "receive additional replacements",
@@ -3343,10 +3356,7 @@ P.additional_replacements = {
 				button_pass()
 			},
 			on_card(card) {
-				L.discarded.push(card)
-				L.did_discard = 1
-				push_undo()
-				delete L.did_discard
+				push_undo({ card })
 				discard_card(card)
 				log_masked(A, `Discarded ${format_card(card)}.`, `${ROLES[A]} discarded a card.`)
 				goto_local_state(A, "select_reinforcement_type")
@@ -3356,9 +3366,9 @@ P.additional_replacements = {
 				goto_local_state(A, "all_done")
 			},
 			_undo(new_L) {
-				if (new_L.did_discard) {
-					delete new_L.did_discard
-					return_from_discard(new_L.discarded.pop())
+				if (new_L.card !== undefined) {
+					return_from_discard(new_L.card)
+					delete new_L.card
 				}
 			}
 		},
@@ -3398,8 +3408,7 @@ P.additional_replacements = {
 					areas.forEach(action_area)
 			},
 			on_area(area) {
-				L.reinforced.push(area)
-				push_undo()
+				push_undo({ area })
 				add_sp(A, area, L.type, 1)
 				log_only(A, format_i(format_area(area)))
 				log_only(A, format_ii(`1 ${sp_type_name(L.type)}`))
@@ -3415,7 +3424,10 @@ P.additional_replacements = {
 				goto_local_state(A, "all_done")
 			},
 			_undo(new_L) {
-				remove_sp(A, new_L.reinforced.pop(), new_L.type, 1)
+				if (new_L.area !== undefined) {
+					remove_sp(A, new_L.area, new_L.type, 1)
+					delete new_L.area
+				}
 			}
 		},
 		"all_done": {
@@ -4349,8 +4361,8 @@ class DiscardCardToPlace extends OrderChange {
 	}
 	on_card(card) {
 		L.discarded = card
-		discard_card(card)
 		push_undo()
+		discard_card(card)
 	}
 	on_order(order) {
 		place_order(order, leader_location(this.leader))
@@ -5303,6 +5315,7 @@ P.determine_seniority = {
 	leader_button(leader) { this.leader(leader) },
 	leader(leader) {
 		push_undo()
+		// Index of the seniormost leader. (G.seniority[A] is a priority list)
 		let ix = G.seniority[A].findIndex(leader => leader_location(leader) === L.area)
 		if (ix !== G.seniority[A].indexOf(leader)) {
 			array_delete_item(G.seniority[A], leader)
@@ -5483,6 +5496,7 @@ P.cavalry_patrols_designate = new DesignateArea(
 	true
 )
 
+// TODO: Better client-side support & add cavalry patrols view.
 P.cavalry_patrols_reveal = {
 	// L.area
 	_begin() {
@@ -5491,7 +5505,6 @@ P.cavalry_patrols_reveal = {
 	},
 	prompt() {
 		prompt(`Inspecting ${format_area(L.area)}.`)
-		// TODO
 		// V.cavalry_patrols = L.cavalry_patrols
 		button_confirm()
 	},
@@ -5551,7 +5564,6 @@ P.evade = script(`
 			call remove_depot { area: L.area }
 			call discard_card
 		}
-
 	}
 `)
 
@@ -5728,24 +5740,6 @@ function player_battle_data(player = A, area = G.battle) {
 	return is_attacker(player, area) ? attacker_data(area) : defender_data(area)
 }
 
-function update_leader_from(leader, from) {
-	G.leaders[leader] = pack_leader_entry(
-		leader, decode_leader_moved(G.leaders[leader]), is_leader_moving(leader),
-		leader_location(leader), decode_leader_strength(G.leaders[leader]), from
-	)
-}
-
-function update_player_from(player, area, new_from) {
-	for (let leader of leaders_at_area(player, area))
-		update_leader_from(leader, new_from)
-	friendly_sps_at_area(player, area)?.forEach(sp => {
-		if (sp_from(sp) !== new_from) {
-			remove_sp_entry(sp, sp_num(sp))
-			add_sp(sp_player(sp), sp_area(sp), sp_type(sp), sp_num(sp), sp_strength(sp), new_from, sp_moving(sp))
-		}
-	})
-}
-
 function has_enemy_used_connection(player, area, from) {
 	return enemy_sps_at_area(player, area)?.some(sp => sp_from(sp) === from) ?? false
 }
@@ -5759,7 +5753,6 @@ function remove_battle_event(event, area = G.battle) {
 }
 
 function is_battle_event_active(event, area = G.battle) {
-	console.log(area)
 	return set_has(battle_entry(area).events, event)
 }
 
@@ -6178,13 +6171,13 @@ P.calculate_combat_value = function() {
 
 	// Forces consisting solely of Cossack SPs do not award an Initiative shift if eliminated.
 	if (count_cossack(RUSSIA, G.battle) === count_sps(RUSSIA, G.battle))
-		player_battle_data(RUSSIA, G.battle).only_cossack = 1
+		player_battle_data(RUSSIA, G.battle).only_cossack = TRUE
 
 	// If a side with a king loses, they lose additional VP.
 	if (leader_location(L_ALEXANDER) === G.battle)
-		player_battle_data(RUSSIA).king = 1
+		player_battle_data(RUSSIA).king = TRUE
 	if (leader_location(L_NAPOLEON) === G.battle)
-		player_battle_data(FRANCE).king = 1
+		player_battle_data(FRANCE).king = TRUE
 
 	for (let player of players) {
 		L.player = player // So other functions can access
@@ -7622,9 +7615,7 @@ P.check_lines_of_communications = {
 	},
 	depot(depot) {
 		const area = depot_area(depot)
-		L.area = area
-		push_undo()
-		delete L.area
+		push_undo({ area })
 		remove_depot(depot)
 		if (L.unconnected.length > 0) {
 			set_delete(L.unconnected, area)
@@ -7867,13 +7858,10 @@ function end_event(event, no_log) {
 
 /* COMMON EVENT STATES */
 P.event = script(`
-	// L.card, L.delayed_log?
+	// L.card
 	eval { begin_event(L.card) }
 	call (event_state(L.card)) { info: L.info }
 	call event_done
-	// if (L.delayed_log) {
-	//	call delayed_log { card: L.card }
-	// }
 	eval { end_event(L.card) }
 `)
 
@@ -7882,7 +7870,7 @@ P.must_play_event = function() {
 	if (L.card === C_HOLY_MOTHER_RUSSIA_RU)
 		goto(event_state(C_HOLY_MOTHER_RUSSIA_RU))
 	else
-		goto("event", { card: L.card, delayed_log: true })
+		goto("event", { card: L.card })
 }
 
 P.resolve_event = script(`
@@ -8016,9 +8004,7 @@ P.discard_card = {
 	card(card) { this.complete(card) },
 	confirm() { this.complete(-1) },
 	complete(card) {
-		if (is_multi_active())
-			L.card = card
-		push_undo()
+		push_undo({ card })
 		if (card > -1)
 			discard_card(card)
 		if (L.return)
@@ -8165,9 +8151,7 @@ P.remove_depot = {
 		}
 	},
 	depot(depot) {
-		if (is_multi_active())
-			L.removed_from = depot_area(depot)
-		push_undo()
+		push_undo({ area: depot_area(depot) })
 		// log(`Removed depot from ${format_area(area)}.`)
 		remove_depot(depot)
 		if (L.return)
@@ -8175,9 +8159,10 @@ P.remove_depot = {
 		end()
 	},
 	_undo(new_L) {
-		if (new_L.removed_from !== undefined)
-			add_depot(A, new_L.removed_from)
-		delete new_L.removed_from
+		if (new_L.area !== undefined) {
+			add_depot(A, new_L.area)
+			delete new_L.area
+		}
 	},
 	confirm() {
 		push_undo()
@@ -8971,7 +8956,7 @@ P.set_devastation = {
 	confirm() { this.area() },
 	area(_) {
 		push_undo()
--	log(`Devastation at ${format_area(L.area)} set to ${L.amount}.`)
+		log(`Devastation at ${format_area(L.area)} set to ${L.amount}.`)
 		set_devastation(L.area, L.amount)
 		end()
 	}
@@ -9196,7 +9181,6 @@ P.devastated_landscape_execute = script(`
 P.remove_all_forage_orders = {
 	_begin() {
 		L.orders = placed_orders(FORAGE).filter(order => order_owner(order) === A)
-		L.removed = []
 		log("Removed Forage orders")
 	},
 	prompt() {
@@ -9209,9 +9193,9 @@ P.remove_all_forage_orders = {
 		}
 	},
 	order(order) {
-		L.removed.push(order_location(order))
-		push_undo()
-		logi(format_area(order_location(order)))
+		const area = order_location(order)
+		push_undo({ area })
+		logi(format_area(area))
 		remove_order(order)
 		set_delete(L.orders, order)
 		if (L.orders.length === 0)
@@ -9223,8 +9207,10 @@ P.remove_all_forage_orders = {
 		end()
 	},
 	_undo(new_L) {
-		if (new_L.removed.length > 0)
-			place_order_of_type(A, FORAGE, new_L.removed.pop())
+		if (new_L.area !== undefined) {
+			place_order_of_type(A, FORAGE, new_L.area)
+			delete new_L.area
+		}
 	}
 }
 
@@ -10409,9 +10395,7 @@ P.fierce_fighting_fr_apply = {
 		}
 	},
 	leader(leader) {
-		if (is_multi_active())
-			L.leader = leader
-		push_undo()
+		push_undo({ leader })
 		eliminate_leader(leader)
 		logi(`${format_leader(leader)} killed!`)
 		if (!check_sudden_death())
@@ -11311,7 +11295,7 @@ function clear_undo() {
 }
 
 // NOTE: In a multi-active state, we only copy the active player's L + the player's log.
-function push_undo() {
+function push_undo(save) {
 	var copy = {}, k, v
 	if (is_multi_active()) {
 		// NOTE: We copy L.L in each undo push: this is necessary to make branched scripts work.
@@ -11320,6 +11304,8 @@ function push_undo() {
 			// NOTE: We store the entire array so as to allow greater freedom to modify the log.
 			// (these arrays should be fairly small anyway)
 			copy.log = G.temp_log[R].slice()
+			if (save !== undefined)
+				copy = Object.assign(copy, save)
 			G.undo[R].push(copy)
 		}
 	} else {
@@ -11603,7 +11589,7 @@ function _copy_L(ix = 0) {
 	var copy = {}, k , v
 	for (k in L) {
 		v = L[k]
-		if (k === "L" && ix !== 0)
+		if (k === "L" && ix > 0)
 			continue
 		if (typeof v === "object" && v !== null)
 			v = object_copy(v)
