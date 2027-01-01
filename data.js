@@ -6,11 +6,6 @@ const data = {
 		{
 			"name": "Prussia North",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 1,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				2
@@ -18,16 +13,12 @@ const data = {
 			"bridge": [
 				2
 			],
-			"zone": "A2"
+			"zone": "A2",
+			"nation": 1
 		},
 		{
 			"name": "Tilsit",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				4
 			],
@@ -41,16 +32,12 @@ const data = {
 				3,
 				4
 			],
-			"zone": "A2"
+			"zone": "A2",
+			"depot": 1
 		},
 		{
 			"name": "Kaltinenai",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				4
 			],
@@ -61,16 +48,12 @@ const data = {
 			"bridge": [
 				2
 			],
-			"zone": "A2"
+			"zone": "A2",
+			"depot": 1
 		},
 		{
 			"name": "Nemaksciai",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				2,
 				24,
@@ -85,27 +68,19 @@ const data = {
 		{
 			"name": "Prussia South",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 1,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				2,
 				6
 			],
 			"bridge": [],
-			"zone": "A3"
+			"zone": "A3",
+			"nation": 1,
+			"supply": 1
 		},
 		{
 			"name": "Kalvarija",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				8
 			],
@@ -122,11 +97,6 @@ const data = {
 		{
 			"name": "Suwalki",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				8
 			],
@@ -143,11 +113,6 @@ const data = {
 		{
 			"name": "Unnamed A3",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				6,
 				7
@@ -159,11 +124,6 @@ const data = {
 		{
 			"name": "Grodno",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				7,
@@ -174,16 +134,12 @@ const data = {
 				7,
 				12
 			],
-			"zone": "A3"
+			"zone": "A3",
+			"depot": 1
 		},
 		{
 			"name": "Szczuczy",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				7,
@@ -195,27 +151,19 @@ const data = {
 		{
 			"name": "Grand Duchy of Warsaw North",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 1,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				10,
 				12
 			],
 			"bridge": [],
-			"zone": "A4"
+			"zone": "A4",
+			"nation": 1,
+			"supply": 1
 		},
 		{
 			"name": "Bialystok",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				34
 			],
@@ -227,16 +175,12 @@ const data = {
 			"bridge": [
 				9
 			],
-			"zone": "A4"
+			"zone": "A4",
+			"depot": 1
 		},
 		{
 			"name": "Drohiczyn",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				14,
 				37
@@ -250,11 +194,6 @@ const data = {
 		{
 			"name": "Grand Duchy of Warsaw South",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 1,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				13
 			],
@@ -265,16 +204,13 @@ const data = {
 			"bridge": [
 				13
 			],
-			"zone": "A5"
+			"zone": "A5",
+			"nation": 1,
+			"supply": 1
 		},
 		{
 			"name": "Biala",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				14,
@@ -288,43 +224,31 @@ const data = {
 		{
 			"name": "Austria",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 1,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				14,
 				17
 			],
 			"bridge": [],
-			"zone": "A5"
+			"zone": "A5",
+			"nation": 1,
+			"supply": 1
 		},
 		{
 			"name": "Lublin",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				16,
 				18
 			],
 			"bridge": [],
-			"zone": "A5"
+			"zone": "A5",
+			"depot": 1
 		},
 		{
 			"name": "Zamosc",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				17,
@@ -333,16 +257,12 @@ const data = {
 			"bridge": [
 				43
 			],
-			"zone": "A5"
+			"zone": "A5",
+			"fortress": 1
 		},
 		{
 			"name": "Riga",
 			"type": "key_city",
-			"fortress": true,
-			"nation": null,
-			"supply": true,
-			"depot": false,
-			"vp": 2,
 			"track": [],
 			"road": [
 				20,
@@ -354,16 +274,14 @@ const data = {
 				21,
 				22
 			],
-			"zone": "B1"
+			"zone": "B1",
+			"fortress": 1,
+			"supply": 0,
+			"vp": 2
 		},
 		{
 			"name": "Venden",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				19,
@@ -377,11 +295,6 @@ const data = {
 		{
 			"name": "Friedrichstadt",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				19,
@@ -395,11 +308,6 @@ const data = {
 		{
 			"name": "Mitau",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				23
 			],
@@ -415,11 +323,6 @@ const data = {
 		{
 			"name": "Eckau",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				22,
 				25,
@@ -432,11 +335,6 @@ const data = {
 		{
 			"name": "Siauliai",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				4,
 				25
@@ -452,11 +350,6 @@ const data = {
 		{
 			"name": "Panevezys",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				24,
 				23,
@@ -470,11 +363,6 @@ const data = {
 		{
 			"name": "Kedainiai",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				24,
@@ -486,11 +374,6 @@ const data = {
 		{
 			"name": "Vilkomir",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				29,
 				25,
@@ -504,11 +387,6 @@ const data = {
 		{
 			"name": "Unnamed B2",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				23,
 				25,
@@ -526,11 +404,6 @@ const data = {
 		{
 			"name": "Kovno",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				27,
 				31
@@ -543,16 +416,12 @@ const data = {
 			"bridge": [
 				6
 			],
-			"zone": "B2"
+			"zone": "B2",
+			"depot": 1
 		},
 		{
 			"name": "Vilna",
 			"type": "key_city",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 2,
 			"track": [
 				31,
 				57,
@@ -565,16 +434,13 @@ const data = {
 				58
 			],
 			"bridge": [],
-			"zone": "B3"
+			"zone": "B3",
+			"depot": 1,
+			"vp": 2
 		},
 		{
 			"name": "Onuskis",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				29,
 				30,
@@ -589,11 +455,6 @@ const data = {
 		{
 			"name": "Mostyr",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				34
 			],
@@ -604,16 +465,12 @@ const data = {
 			"bridge": [
 				34
 			],
-			"zone": "B3"
+			"zone": "B3",
+			"fortress": 1
 		},
 		{
 			"name": "Lida",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				31
 			],
@@ -626,16 +483,12 @@ const data = {
 				31,
 				62
 			],
-			"zone": "B3"
+			"zone": "B3",
+			"depot": 1
 		},
 		{
 			"name": "Volkovysk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				12,
 				32,
@@ -651,11 +504,6 @@ const data = {
 		{
 			"name": "Slonim",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				34
 			],
@@ -665,32 +513,24 @@ const data = {
 				63
 			],
 			"bridge": [],
-			"zone": "B4"
+			"zone": "B4",
+			"depot": 1
 		},
 		{
 			"name": "Pruzhany",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				35,
 				38
 			],
 			"bridge": [],
-			"zone": "B4"
+			"zone": "B4",
+			"depot": 1
 		},
 		{
 			"name": "Bielsk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				13
 			],
@@ -704,11 +544,6 @@ const data = {
 		{
 			"name": "Kobryn",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				40,
 				42
@@ -725,11 +560,6 @@ const data = {
 		{
 			"name": "Brest",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				15,
@@ -740,16 +570,13 @@ const data = {
 			"bridge": [
 				15
 			],
-			"zone": "B5"
+			"zone": "B5",
+			"fortress": 1,
+			"depot": 1
 		},
 		{
 			"name": "Ratno",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				38
 			],
@@ -765,11 +592,6 @@ const data = {
 		{
 			"name": "Kovel",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				40,
@@ -779,16 +601,12 @@ const data = {
 			"bridge": [
 				40
 			],
-			"zone": "B5"
+			"zone": "B5",
+			"depot": 1
 		},
 		{
 			"name": "Unnamed B5",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				38
 			],
@@ -805,11 +623,6 @@ const data = {
 		{
 			"name": "Vladimir (Galicia)",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				18,
@@ -824,11 +637,6 @@ const data = {
 		{
 			"name": "Lutsk",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				67
 			],
@@ -838,16 +646,13 @@ const data = {
 				43
 			],
 			"bridge": [],
-			"zone": "B6"
+			"zone": "B6",
+			"fortress": 1,
+			"depot": 1
 		},
 		{
 			"name": "Dubno",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				44,
@@ -855,16 +660,12 @@ const data = {
 				69
 			],
 			"bridge": [],
-			"zone": "B6"
+			"zone": "B6",
+			"depot": 1
 		},
 		{
 			"name": "Livonia",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 0,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				47,
 				48
@@ -873,16 +674,13 @@ const data = {
 				20
 			],
 			"bridge": [],
-			"zone": "C1"
+			"zone": "C1",
+			"nation": 0,
+			"supply": 0
 		},
 		{
 			"name": "Ostrov",
 			"type": "key_city",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 1,
 			"track": [
 				46,
 				48
@@ -893,16 +691,13 @@ const data = {
 				73
 			],
 			"bridge": [],
-			"zone": "C1"
+			"zone": "C1",
+			"depot": 1,
+			"vp": 1
 		},
 		{
 			"name": "Unnamed C1",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				46,
 				49,
@@ -915,11 +710,6 @@ const data = {
 		{
 			"name": "Jakobstadt",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				28,
 				48
@@ -931,16 +721,12 @@ const data = {
 			"bridge": [
 				28
 			],
-			"zone": "C1"
+			"zone": "C1",
+			"depot": 1
 		},
 		{
 			"name": "Ludzha",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				51,
@@ -953,11 +739,6 @@ const data = {
 		{
 			"name": "Dünaburg",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				28
 			],
@@ -972,16 +753,13 @@ const data = {
 				53,
 				52
 			],
-			"zone": "C1"
+			"zone": "C1",
+			"fortress": 1,
+			"depot": 1
 		},
 		{
 			"name": "Drissa",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				78
 			],
@@ -996,16 +774,13 @@ const data = {
 				75,
 				77
 			],
-			"zone": "C2"
+			"zone": "C2",
+			"fortress": 1,
+			"depot": 1
 		},
 		{
 			"name": "Vidzy",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				54,
 				78
@@ -1023,11 +798,6 @@ const data = {
 		{
 			"name": "Salakas",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				28,
 				27,
@@ -1040,11 +810,6 @@ const data = {
 		{
 			"name": "Svencionys",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				27,
 				56
@@ -1054,16 +819,12 @@ const data = {
 				53
 			],
 			"bridge": [],
-			"zone": "C2"
+			"zone": "C2",
+			"depot": 1
 		},
 		{
 			"name": "Dokshitsy",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				55
 			],
@@ -1079,11 +840,6 @@ const data = {
 		{
 			"name": "Nastaniski",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				30,
 				58
@@ -1097,11 +853,6 @@ const data = {
 		{
 			"name": "Molodechno",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				57,
 				61
@@ -1112,16 +863,12 @@ const data = {
 				60
 			],
 			"bridge": [],
-			"zone": "C3"
+			"zone": "C3",
+			"depot": 1
 		},
 		{
 			"name": "Volozhin",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				30,
 				60
@@ -1133,11 +880,6 @@ const data = {
 		{
 			"name": "Minsk",
 			"type": "key_city",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 1,
 			"track": [
 				59
 			],
@@ -1151,16 +893,13 @@ const data = {
 				63,
 				83
 			],
-			"zone": "C3"
+			"zone": "C3",
+			"depot": 1,
+			"vp": 1
 		},
 		{
 			"name": "Pleshchenitsy",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				58,
 				80,
@@ -1176,11 +915,6 @@ const data = {
 		{
 			"name": "Novgrudok",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				34
 			],
@@ -1197,11 +931,6 @@ const data = {
 		{
 			"name": "Nesvich",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				35,
@@ -1213,32 +942,24 @@ const data = {
 			"bridge": [
 				60
 			],
-			"zone": "C4"
+			"zone": "C4",
+			"depot": 1
 		},
 		{
 			"name": "Slutsk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				63,
 				85
 			],
 			"bridge": [],
-			"zone": "C4"
+			"zone": "C4",
+			"depot": 1
 		},
 		{
 			"name": "Kletsk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				63,
@@ -1250,11 +971,6 @@ const data = {
 		{
 			"name": "Pinsk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				42,
@@ -1263,16 +979,12 @@ const data = {
 			"bridge": [
 				42
 			],
-			"zone": "C5"
+			"zone": "C5",
+			"depot": 1
 		},
 		{
 			"name": "Unnamed C6",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				44
 			],
@@ -1286,11 +998,6 @@ const data = {
 		{
 			"name": "Rovno",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				67,
@@ -1303,11 +1010,6 @@ const data = {
 		{
 			"name": "Ostrog",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				45,
@@ -1316,63 +1018,48 @@ const data = {
 				71
 			],
 			"bridge": [],
-			"zone": "C6"
+			"zone": "C6",
+			"depot": 1
 		},
 		{
 			"name": "Novograd",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				69,
 				91
 			],
 			"bridge": [],
-			"zone": "C6"
+			"zone": "C6",
+			"depot": 1
 		},
 		{
 			"name": "Moldavia",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 0,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				69
 			],
 			"bridge": [],
-			"zone": "C6"
+			"zone": "C6",
+			"nation": 0
 		},
 		{
 			"name": "Pskov",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 0,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				47,
 				93
 			],
 			"bridge": [],
-			"zone": "D1"
+			"zone": "D1",
+			"nation": 0,
+			"supply": 0
 		},
 		{
 			"name": "Opochka",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				74
 			],
@@ -1386,11 +1073,6 @@ const data = {
 		{
 			"name": "Unnamed D1",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				73,
 				76
@@ -1402,11 +1084,6 @@ const data = {
 		{
 			"name": "Sevezh",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				50,
@@ -1417,16 +1094,13 @@ const data = {
 			"bridge": [
 				52
 			],
-			"zone": "D1"
+			"zone": "D1",
+			"fortress": 1,
+			"depot": 1
 		},
 		{
 			"name": "Rudnya",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				74,
 				77,
@@ -1442,11 +1116,6 @@ const data = {
 		{
 			"name": "Polotsk",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				76,
 				79
@@ -1463,16 +1132,13 @@ const data = {
 				79,
 				100
 			],
-			"zone": "D2"
+			"zone": "D2",
+			"fortress": 1,
+			"depot": 1
 		},
 		{
 			"name": "Disna",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				52,
 				79,
@@ -1490,11 +1156,6 @@ const data = {
 		{
 			"name": "Kamen",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				77,
 				78,
@@ -1512,11 +1173,6 @@ const data = {
 		{
 			"name": "Lepel",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				61,
 				81,
@@ -1535,11 +1191,6 @@ const data = {
 		{
 			"name": "Senno",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				80,
 				82,
@@ -1554,11 +1205,6 @@ const data = {
 		{
 			"name": "Kokhanovo",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				80,
 				81
@@ -1576,11 +1222,6 @@ const data = {
 		{
 			"name": "Borisov",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				61,
 				80
@@ -1593,16 +1234,13 @@ const data = {
 				61,
 				60
 			],
-			"zone": "D3"
+			"zone": "D3",
+			"fortress": 1,
+			"depot": 1
 		},
 		{
 			"name": "Mogilev",
 			"type": "key_city",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 1,
 			"track": [
 				104,
 				105
@@ -1616,16 +1254,14 @@ const data = {
 				104,
 				105
 			],
-			"zone": "D4"
+			"zone": "D4",
+			"fortress": 1,
+			"depot": 1,
+			"vp": 1
 		},
 		{
 			"name": "Bobruysk",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				64,
@@ -1634,16 +1270,13 @@ const data = {
 				87
 			],
 			"bridge": [],
-			"zone": "D4"
+			"zone": "D4",
+			"fortress": 1,
+			"depot": 1
 		},
 		{
 			"name": "Igumen",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				60,
@@ -1655,11 +1288,6 @@ const data = {
 		{
 			"name": "Ragostov",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				105,
 				108
@@ -1673,16 +1301,12 @@ const data = {
 				105,
 				108
 			],
-			"zone": "E4"
+			"zone": "E4",
+			"depot": 1
 		},
 		{
 			"name": "Mozyr",
 			"type": "area",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				89,
@@ -1691,16 +1315,13 @@ const data = {
 			"bridge": [
 				109
 			],
-			"zone": "D5"
+			"zone": "D5",
+			"fortress": 1,
+			"depot": 1
 		},
 		{
 			"name": "Unnamed D5",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				88,
@@ -1712,11 +1333,6 @@ const data = {
 		{
 			"name": "Unnamed D6",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				89,
@@ -1728,11 +1344,6 @@ const data = {
 		{
 			"name": "Zhitomir",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				70,
@@ -1740,16 +1351,12 @@ const data = {
 				92
 			],
 			"bridge": [],
-			"zone": "D6"
+			"zone": "D6",
+			"depot": 1
 		},
 		{
 			"name": "Kiev",
 			"type": "key_city",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 2,
 			"track": [],
 			"road": [
 				91,
@@ -1760,32 +1367,26 @@ const data = {
 				112,
 				113
 			],
-			"zone": "D6"
+			"zone": "D6",
+			"fortress": 1,
+			"depot": 1,
+			"vp": 2
 		},
 		{
 			"name": "Bezhanitzy",
 			"type": "key_city",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 1,
 			"track": [],
 			"road": [
 				72,
 				94
 			],
 			"bridge": [],
-			"zone": "E1"
+			"zone": "E1",
+			"vp": 1
 		},
 		{
 			"name": "Unnamed E1",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				93,
@@ -1797,11 +1398,6 @@ const data = {
 		{
 			"name": "Velikiye Luki",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				76,
 				96
@@ -1811,16 +1407,12 @@ const data = {
 				97
 			],
 			"bridge": [],
-			"zone": "E1"
+			"zone": "E1",
+			"depot": 1
 		},
 		{
 			"name": "Toropets",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				95,
 				98,
@@ -1833,11 +1425,6 @@ const data = {
 		{
 			"name": "Usvyaty",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				95,
@@ -1853,11 +1440,6 @@ const data = {
 		{
 			"name": "Unnamed E2",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				96,
 				115
@@ -1869,11 +1451,6 @@ const data = {
 		{
 			"name": "Poreczie",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				100,
@@ -1884,16 +1461,12 @@ const data = {
 			"bridge": [
 				97
 			],
-			"zone": "E2"
+			"zone": "E2",
+			"depot": 1
 		},
 		{
 			"name": "Vitebsk",
 			"type": "key_city",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 1,
 			"track": [
 				76,
 				81
@@ -1910,16 +1483,14 @@ const data = {
 				77,
 				97
 			],
-			"zone": "E2"
+			"zone": "E2",
+			"fortress": 1,
+			"depot": 1,
+			"vp": 1
 		},
 		{
 			"name": "Smolensk",
 			"type": "key_city",
-			"fortress": true,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 2,
 			"track": [
 				102
 			],
@@ -1934,16 +1505,14 @@ const data = {
 				103,
 				120
 			],
-			"zone": "E2"
+			"zone": "E2",
+			"fortress": 1,
+			"depot": 1,
+			"vp": 2
 		},
 		{
 			"name": "Babinovichi",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				81,
 				101
@@ -1960,11 +1529,6 @@ const data = {
 		{
 			"name": "Orsha",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				104
 			],
@@ -1978,16 +1542,12 @@ const data = {
 				102,
 				101
 			],
-			"zone": "E3"
+			"zone": "E3",
+			"depot": 1
 		},
 		{
 			"name": "Mstislavl",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				84,
 				103,
@@ -2003,11 +1563,6 @@ const data = {
 		{
 			"name": "Unnamed E4",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				84,
 				87,
@@ -2024,11 +1579,6 @@ const data = {
 		{
 			"name": "Klimovich",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				105,
 				122
@@ -2040,11 +1590,6 @@ const data = {
 		{
 			"name": "Novozybkov",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				111,
 				126
@@ -2056,11 +1601,6 @@ const data = {
 		{
 			"name": "Novo Belitza",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				87,
 				110
@@ -2075,11 +1615,6 @@ const data = {
 		{
 			"name": "Unnamed E5 West",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				87,
@@ -2094,11 +1629,6 @@ const data = {
 		{
 			"name": "Unnamed E5 East",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				108
 			],
@@ -2115,11 +1645,6 @@ const data = {
 		{
 			"name": "Gorodnya",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				107
 			],
@@ -2128,16 +1653,12 @@ const data = {
 				129
 			],
 			"bridge": [],
-			"zone": "E5"
+			"zone": "E5",
+			"depot": 1
 		},
 		{
 			"name": "Kozelets",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				130
 			],
@@ -2153,11 +1674,6 @@ const data = {
 		{
 			"name": "Ukraine",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 0,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				92
@@ -2165,16 +1681,13 @@ const data = {
 			"bridge": [
 				92
 			],
-			"zone": "E6"
+			"zone": "E6",
+			"nation": 0,
+			"supply": 0
 		},
 		{
 			"name": "Belyy",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				96,
 				115,
@@ -2187,11 +1700,6 @@ const data = {
 		{
 			"name": "Dukhovshchina",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				98,
 				114
@@ -2207,11 +1715,6 @@ const data = {
 		{
 			"name": "Sychevka",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				117,
 				133,
@@ -2226,11 +1729,6 @@ const data = {
 		{
 			"name": "Unnamed F2",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				114,
 				116,
@@ -2244,11 +1742,6 @@ const data = {
 		{
 			"name": "Vyazma",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				117,
 				138
@@ -2259,16 +1752,12 @@ const data = {
 				141
 			],
 			"bridge": [],
-			"zone": "F2"
+			"zone": "F2",
+			"depot": 1
 		},
 		{
 			"name": "Dorogobuzh",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				117,
 				120,
@@ -2280,16 +1769,12 @@ const data = {
 				118
 			],
 			"bridge": [],
-			"zone": "F3"
+			"zone": "F3",
+			"depot": 1
 		},
 		{
 			"name": "Sverskovo",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				104,
 				119
@@ -2306,11 +1791,6 @@ const data = {
 		{
 			"name": "Unnamed F3",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				119,
 				122,
@@ -2323,11 +1803,6 @@ const data = {
 		{
 			"name": "Roslavl",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				106,
 				121
@@ -2338,16 +1813,12 @@ const data = {
 				124
 			],
 			"bridge": [],
-			"zone": "F3"
+			"zone": "F3",
+			"depot": 1
 		},
 		{
 			"name": "Bryansk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				122,
@@ -2355,16 +1826,12 @@ const data = {
 				146
 			],
 			"bridge": [],
-			"zone": "F4"
+			"zone": "F4",
+			"depot": 1
 		},
 		{
 			"name": "Surazh",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				122,
@@ -2376,27 +1843,18 @@ const data = {
 		{
 			"name": "Trubshevsk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				123,
 				127
 			],
 			"bridge": [],
-			"zone": "F4"
+			"zone": "F4",
+			"depot": 1
 		},
 		{
 			"name": "Starodub",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				107,
 				127
@@ -2406,16 +1864,12 @@ const data = {
 				124
 			],
 			"bridge": [],
-			"zone": "F4"
+			"zone": "F4",
+			"depot": 1
 		},
 		{
 			"name": "Novgorod Severskiy",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				126
 			],
@@ -2424,16 +1878,12 @@ const data = {
 				128
 			],
 			"bridge": [],
-			"zone": "F5"
+			"zone": "F5",
+			"depot": 1
 		},
 		{
 			"name": "Sosnitsa",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				130
 			],
@@ -2442,16 +1892,12 @@ const data = {
 				129
 			],
 			"bridge": [],
-			"zone": "F5"
+			"zone": "F5",
+			"depot": 1
 		},
 		{
 			"name": "Chernigov",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				111,
@@ -2462,16 +1908,12 @@ const data = {
 			"bridge": [
 				110
 			],
-			"zone": "F6"
+			"zone": "F6",
+			"depot": 1
 		},
 		{
 			"name": "Nezhin",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				112,
 				128
@@ -2483,26 +1925,17 @@ const data = {
 		{
 			"name": "Torzhok",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				132
 			],
 			"bridge": [],
-			"zone": "G1"
+			"zone": "G1",
+			"supply": 0
 		},
 		{
 			"name": "Tver",
 			"type": "key_city",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 1,
 			"track": [
 				148
 			],
@@ -2515,16 +1948,13 @@ const data = {
 				133,
 				135
 			],
-			"zone": "G1"
+			"zone": "G1",
+			"depot": 1,
+			"vp": 1
 		},
 		{
 			"name": "Staritsa",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				116,
 				134
@@ -2544,11 +1974,6 @@ const data = {
 		{
 			"name": "Voskresentsk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				133,
 				137,
@@ -2563,11 +1988,6 @@ const data = {
 		{
 			"name": "Klin",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				132,
@@ -2581,11 +2001,6 @@ const data = {
 		{
 			"name": "Gzhatsk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				116,
 				139,
@@ -2599,16 +2014,12 @@ const data = {
 			"bridge": [
 				133
 			],
-			"zone": "G2"
+			"zone": "G2",
+			"depot": 1
 		},
 		{
 			"name": "Mozhaysk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [
 				134,
 				139
@@ -2618,16 +2029,12 @@ const data = {
 				150
 			],
 			"bridge": [],
-			"zone": "G2"
+			"zone": "G2",
+			"depot": 1
 		},
 		{
 			"name": "Silenki",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				118,
 				139,
@@ -2641,11 +2048,6 @@ const data = {
 		{
 			"name": "Maloyaroslavet",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				136,
 				137,
@@ -2663,11 +2065,6 @@ const data = {
 		{
 			"name": "Tarutino",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				139,
@@ -2680,11 +2077,6 @@ const data = {
 		{
 			"name": "Yukhnov",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				121,
 				139,
@@ -2701,11 +2093,6 @@ const data = {
 		{
 			"name": "Kaluga",
 			"type": "key_city",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 1,
 			"track": [],
 			"road": [
 				139,
@@ -2715,16 +2102,13 @@ const data = {
 				152
 			],
 			"bridge": [],
-			"zone": "G3"
+			"zone": "G3",
+			"depot": 1,
+			"vp": 1
 		},
 		{
 			"name": "Koselysk",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				141
 			],
@@ -2738,11 +2122,6 @@ const data = {
 		{
 			"name": "Belev",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				143,
@@ -2754,11 +2133,6 @@ const data = {
 		{
 			"name": "Orel",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 0,
 			"track": [],
 			"road": [
 				144,
@@ -2767,16 +2141,12 @@ const data = {
 				156
 			],
 			"bridge": [],
-			"zone": "G4"
+			"zone": "G4",
+			"depot": 1
 		},
 		{
 			"name": "Karachev",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				123,
@@ -2788,26 +2158,18 @@ const data = {
 		{
 			"name": "Voronezh",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 0,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				145
 			],
 			"bridge": [],
-			"zone": "H4"
+			"zone": "H4",
+			"nation": 0,
+			"supply": 0
 		},
 		{
 			"name": "Kortseva",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [
 				132
 			],
@@ -2818,26 +2180,18 @@ const data = {
 		{
 			"name": "Vladimir (Russia)",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 0,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				150
 			],
 			"bridge": [],
-			"zone": "H1"
+			"zone": "H1",
+			"nation": 0,
+			"supply": 0
 		},
 		{
 			"name": "Moscow",
 			"type": "moscow",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": true,
-			"vp": 5,
 			"track": [
 				134
 			],
@@ -2851,31 +2205,24 @@ const data = {
 				152
 			],
 			"bridge": [],
-			"zone": "H2"
+			"zone": "H2",
+			"depot": 1,
+			"vp": 5
 		},
 		{
 			"name": "Unnamed H2",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				150
 			],
 			"bridge": [],
-			"zone": "H2"
+			"zone": "H2",
+			"supply": 0
 		},
 		{
 			"name": "Serpukhov",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				142,
@@ -2888,26 +2235,18 @@ const data = {
 		{
 			"name": "Ryazan",
 			"type": "off_map",
-			"fortress": false,
-			"nation": 0,
-			"supply": true,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				154
 			],
 			"bridge": [],
-			"zone": "H3"
+			"zone": "H3",
+			"nation": 0,
+			"supply": 0
 		},
 		{
 			"name": "Tula",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				152,
@@ -2920,11 +2259,6 @@ const data = {
 		{
 			"name": "Unnamed H3",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				154,
@@ -2936,11 +2270,6 @@ const data = {
 		{
 			"name": "Unnamed H4",
 			"type": "area",
-			"fortress": false,
-			"nation": null,
-			"supply": false,
-			"depot": false,
-			"vp": 0,
 			"track": [],
 			"road": [
 				145,
@@ -4007,18 +3336,14 @@ const data = {
 			"state_name": "dummy_ru",
 			"season": 2,
 			"type": 0,
-			"ops": 0,
-			"remove": 0,
-			"must_play": 0
+			"ops": 0
 		},
 		{
 			"name": "Well-Disciplined Retreat",
 			"state_name": "well_disciplined_retreat",
 			"season": 0,
 			"type": 1,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Confused Retreat",
@@ -4026,8 +3351,7 @@ const data = {
 			"season": 0,
 			"type": 1,
 			"ops": 1,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Opolchenie",
@@ -4035,26 +3359,21 @@ const data = {
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Evasive Maneuvers",
 			"state_name": "evasive_maneuvers",
 			"season": 0,
 			"type": 1,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Idle Reserves",
 			"state_name": "idle_reserves",
 			"season": 0,
 			"type": 2,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Bagration's Retreat",
@@ -4062,35 +3381,28 @@ const data = {
 			"season": 0,
 			"type": 1,
 			"ops": 2,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Indecision",
 			"state_name": "indecision",
 			"season": 0,
 			"type": 1,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Fighting Withdrawal",
 			"state_name": "fighting_withdrawal",
 			"season": 0,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Uninspired Tactics",
 			"state_name": "uninspired_tactics",
 			"season": 0,
 			"type": 2,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Scorched Earth",
@@ -4098,8 +3410,7 @@ const data = {
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"selectable": 1
 		},
 		{
 			"name": "Holy Mother Russia",
@@ -4107,7 +3418,6 @@ const data = {
 			"season": 0,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4115,18 +3425,14 @@ const data = {
 			"state_name": "outflanking",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Garrison Troops",
 			"state_name": "garrison_troops",
 			"season": 2,
 			"type": 1,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Extreme Weather",
@@ -4134,7 +3440,6 @@ const data = {
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4144,7 +3449,7 @@ const data = {
 			"type": 1,
 			"ops": 2,
 			"remove": 1,
-			"must_play": 0
+			"selectable": 4
 		},
 		{
 			"name": "Kutuzov Appointed",
@@ -4152,8 +3457,7 @@ const data = {
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"selectable": 2
 		},
 		{
 			"name": "The Finland Corps",
@@ -4162,7 +3466,7 @@ const data = {
 			"type": 1,
 			"ops": 3,
 			"remove": 1,
-			"must_play": 0
+			"selectable": 2
 		},
 		{
 			"name": "Treaty of Bucharest",
@@ -4171,7 +3475,7 @@ const data = {
 			"type": 1,
 			"ops": 3,
 			"remove": 1,
-			"must_play": 0
+			"selectable": 3
 		},
 		{
 			"name": "The Czar Leaves The Army",
@@ -4180,52 +3484,42 @@ const data = {
 			"type": 1,
 			"ops": 2,
 			"remove": 1,
-			"must_play": 0
+			"selectable": 1
 		},
 		{
 			"name": "Flying Columns",
 			"state_name": "flying_columns",
 			"season": 2,
 			"type": 1,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Overstretched Logistics",
 			"state_name": "overstretched_logistics",
 			"season": 2,
 			"type": 1,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "City Ablaze!",
 			"state_name": "city_ablaze",
 			"season": 2,
 			"type": 3,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Stubborn Rearguard",
 			"state_name": "stubborn_rearguard",
 			"season": 2,
 			"type": 3,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "New Posting",
 			"state_name": "new_posting",
 			"season": 2,
 			"type": 1,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Exhausting March",
@@ -4233,8 +3527,7 @@ const data = {
 			"season": 2,
 			"type": 3,
 			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"selectable": 5
 		},
 		{
 			"name": "Exhausting March",
@@ -4242,125 +3535,98 @@ const data = {
 			"season": 2,
 			"type": 3,
 			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"selectable": 3
 		},
 		{
 			"name": "Unexpected Retreat",
 			"state_name": "unexpected_retreat",
 			"season": 2,
 			"type": 1,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Poor Coordination",
 			"state_name": "poor_coordination_ru",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Cavalry Screening",
 			"state_name": "cavalry_screening",
 			"season": 2,
 			"type": 1,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Devastated Landscape",
 			"state_name": "devastated_landscape",
 			"season": 2,
 			"type": 1,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Stoic Infantry",
 			"state_name": "stoic_infantry",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "The Artillery Corps",
 			"state_name": "the_artillery_corps",
 			"season": 2,
 			"type": 2,
-			"ops": 4,
-			"remove": 0,
-			"must_play": 0
+			"ops": 4
 		},
 		{
 			"name": "Fortifications",
 			"state_name": "fortifications",
 			"season": 2,
 			"type": 2,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Platov's Cossacks",
 			"state_name": "platovs_cossacks",
 			"season": 2,
 			"type": 2,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Fickle Habsburgs",
 			"state_name": "fickle_habsburgs",
 			"season": 2,
 			"type": 2,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Infantry Squares",
 			"state_name": "infantry_squares_ru",
 			"season": 2,
 			"type": 2,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Enveloping Moves",
 			"state_name": "enveloping_moves",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Konstantine's Corps",
 			"state_name": "konstantines_corps",
 			"season": 2,
 			"type": 2,
-			"ops": 4,
-			"remove": 0,
-			"must_play": 0
+			"ops": 4
 		},
 		{
 			"name": "Cavalry Charge",
 			"state_name": "cavalry_charge_ru",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Delayed Forces",
@@ -4368,17 +3634,14 @@ const data = {
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Fierce Fighting",
 			"state_name": "fierce_fighting_ru",
 			"season": 2,
 			"type": 2,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Command Friction",
@@ -4386,7 +3649,6 @@ const data = {
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4395,17 +3657,14 @@ const data = {
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Disease & Starvation",
 			"state_name": "disease_and_starvation",
 			"season": 2,
 			"type": 1,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Poor Logistics",
@@ -4413,7 +3672,6 @@ const data = {
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4422,7 +3680,6 @@ const data = {
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4430,9 +3687,7 @@ const data = {
 			"state_name": "treacherous_allies",
 			"season": 1,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Disorderly March",
@@ -4440,8 +3695,7 @@ const data = {
 			"season": 1,
 			"type": 1,
 			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"selectable": 4
 		},
 		{
 			"name": "Cossack Patrols",
@@ -4449,26 +3703,21 @@ const data = {
 			"season": 1,
 			"type": 1,
 			"ops": 4,
-			"remove": 0,
-			"must_play": 0
+			"selectable": 5
 		},
 		{
 			"name": "Crumbling Cohesion",
 			"state_name": "crumbling_cohesion",
 			"season": 1,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Unreliable Germans",
 			"state_name": "unreliable_germans",
 			"season": 1,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Barclay de Tolly Resigns",
@@ -4484,18 +3733,22 @@ const data = {
 			"state_name": "aggressive_cossacks",
 			"season": 1,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Dummy",
 			"state_name": "dummy_fr",
 			"season": 2,
 			"type": 0,
-			"ops": 0,
-			"remove": 0,
-			"must_play": 0
+			"ops": 0
+		},
+		{
+			"name": "Hard Marching",
+			"state_name": "hard_marching",
+			"season": 0,
+			"type": 1,
+			"ops": 4,
+			"remove": 1
 		},
 		{
 			"name": "Hard Marching",
@@ -4504,16 +3757,7 @@ const data = {
 			"type": 1,
 			"ops": 4,
 			"remove": 1,
-			"must_play": 0
-		},
-		{
-			"name": "Hard Marching",
-			"state_name": "hard_marching",
-			"season": 0,
-			"type": 1,
-			"ops": 4,
-			"remove": 1,
-			"must_play": 0
+			"selectable": 1
 		},
 		{
 			"name": "War Weariness",
@@ -4521,8 +3765,7 @@ const data = {
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Holy Mother Russia",
@@ -4531,7 +3774,7 @@ const data = {
 			"type": 1,
 			"ops": 3,
 			"remove": 1,
-			"must_play": 0
+			"selectable": 2
 		},
 		{
 			"name": "Polish Support",
@@ -4539,26 +3782,21 @@ const data = {
 			"season": 0,
 			"type": 1,
 			"ops": 2,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Outflanking",
 			"state_name": "outflanking",
 			"season": 0,
 			"type": 2,
-			"ops": 4,
-			"remove": 0,
-			"must_play": 0
+			"ops": 4
 		},
 		{
 			"name": "Unsuccessful Disengagement",
 			"state_name": "unsuccessful_disengagement",
 			"season": 0,
 			"type": 1,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Infighting & Intrigue",
@@ -4566,8 +3804,7 @@ const data = {
 			"season": 0,
 			"type": 1,
 			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"selectable": 2
 		},
 		{
 			"name": "Fast Marching",
@@ -4575,8 +3812,7 @@ const data = {
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Fast Marching",
@@ -4584,26 +3820,21 @@ const data = {
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Grand Battery",
 			"state_name": "grand_battery",
 			"season": 0,
 			"type": 2,
-			"ops": 4,
-			"remove": 0,
-			"must_play": 0
+			"ops": 4
 		},
 		{
 			"name": "Cavalry Charge",
 			"state_name": "cavalry_charge_fr",
 			"season": 0,
 			"type": 2,
-			"ops": 4,
-			"remove": 0,
-			"must_play": 0
+			"ops": 4
 		},
 		{
 			"name": "Murat's Cavalry",
@@ -4611,17 +3842,14 @@ const data = {
 			"season": 0,
 			"type": 2,
 			"ops": 3,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Skillfull Maneuvers",
 			"state_name": "skillfull_maneuvers",
 			"season": 0,
 			"type": 1,
-			"ops": 4,
-			"remove": 0,
-			"must_play": 0
+			"ops": 4
 		},
 		{
 			"name": "Peace Offer",
@@ -4629,17 +3857,14 @@ const data = {
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"selectable": 3
 		},
 		{
 			"name": "Infantry Squares",
 			"state_name": "infantry_squares_fr",
 			"season": 2,
 			"type": 2,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Davout Takes Command",
@@ -4648,7 +3873,7 @@ const data = {
 			"type": 1,
 			"ops": 2,
 			"remove": 1,
-			"must_play": 0
+			"selectable": 1
 		},
 		{
 			"name": "Outflanking",
@@ -4656,8 +3881,7 @@ const data = {
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "IX Corps Arrives",
@@ -4666,7 +3890,7 @@ const data = {
 			"type": 1,
 			"ops": 3,
 			"remove": 1,
-			"must_play": 0
+			"selectable": 3
 		},
 		{
 			"name": "XI Corps Arrives",
@@ -4675,16 +3899,14 @@ const data = {
 			"type": 1,
 			"ops": 3,
 			"remove": 1,
-			"must_play": 0
+			"selectable": 4
 		},
 		{
 			"name": "Confusing Orders",
 			"state_name": "confusing_orders",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Poor Communications",
@@ -4692,7 +3914,6 @@ const data = {
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4700,9 +3921,7 @@ const data = {
 			"state_name": "poor_coordination_fr",
 			"season": 2,
 			"type": 2,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Jérôme Goes Home",
@@ -4718,27 +3937,21 @@ const data = {
 			"state_name": "good_leadership",
 			"season": 2,
 			"type": 1,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Combined Arms",
 			"state_name": "combined_arms",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Confusions and Delays",
 			"state_name": "confusions_and_delays",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Saint–Cyr's VI Corps",
@@ -4746,26 +3959,21 @@ const data = {
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Eblé's Pontoneers",
 			"state_name": "ebles_pontoneers",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Stubborn Rearguard",
 			"state_name": "stubborn_rearguard",
 			"season": 2,
 			"type": 3,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "The Imperial Guard",
@@ -4773,26 +3981,21 @@ const data = {
 			"season": 2,
 			"type": 2,
 			"ops": 4,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Delayed Forces",
 			"state_name": "delayed_forces_fr",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Napoléon's Marshals",
 			"state_name": "napoleons_marshals",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Fierce Fighting",
@@ -4800,17 +4003,14 @@ const data = {
 			"season": 2,
 			"type": 2,
 			"ops": 4,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Ney's III Corps",
 			"state_name": "neys_iii_corps",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Eugène's IV Corps",
@@ -4818,8 +4018,7 @@ const data = {
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Poniatowski's V Corps",
@@ -4827,17 +4026,14 @@ const data = {
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Inferior Gunpowder",
 			"state_name": "inferior_gunpowder",
 			"season": 2,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Chaos In The Rear Areas",
@@ -4845,7 +4041,6 @@ const data = {
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4854,7 +4049,6 @@ const data = {
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4863,7 +4057,6 @@ const data = {
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4872,7 +4065,6 @@ const data = {
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4890,7 +4082,6 @@ const data = {
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"remove": 0,
 			"must_play": 1
 		},
 		{
@@ -4898,27 +4089,21 @@ const data = {
 			"state_name": "much_needed_victuals",
 			"season": 1,
 			"type": 1,
-			"ops": 1,
-			"remove": 0,
-			"must_play": 0
+			"ops": 1
 		},
 		{
 			"name": "Energetic Leadership",
 			"state_name": "energetic_leadership",
 			"season": 1,
 			"type": 1,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Inferior Musketry",
 			"state_name": "inferior_musketry",
 			"season": 1,
 			"type": 2,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Napoléon Returns to Paris",
@@ -4926,17 +4111,14 @@ const data = {
 			"season": 1,
 			"type": 1,
 			"ops": 1,
-			"remove": 1,
-			"must_play": 0
+			"remove": 1
 		},
 		{
 			"name": "Tough Rearguard",
 			"state_name": "tough_rearguard",
 			"season": 1,
 			"type": 1,
-			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"ops": 2
 		},
 		{
 			"name": "Courage of Desperation",
@@ -4944,17 +4126,14 @@ const data = {
 			"season": 1,
 			"type": 2,
 			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"selectable": 5
 		},
 		{
 			"name": "The Old Guard",
 			"state_name": "the_old_guard",
 			"season": 1,
 			"type": 2,
-			"ops": 3,
-			"remove": 0,
-			"must_play": 0
+			"ops": 3
 		},
 		{
 			"name": "Ney's Escape",
@@ -4963,7 +4142,7 @@ const data = {
 			"type": 2,
 			"ops": 2,
 			"remove": 1,
-			"must_play": 0
+			"selectable": 5
 		},
 		{
 			"name": "Lethargic Pursuit",
@@ -4971,8 +4150,7 @@ const data = {
 			"season": 1,
 			"type": 1,
 			"ops": 2,
-			"remove": 0,
-			"must_play": 0
+			"selectable": 4
 		}
 	],
 	"scenarios": [

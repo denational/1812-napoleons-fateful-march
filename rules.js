@@ -132,7 +132,7 @@ const C_NAPOLEON_RETURNS_TO_PARIS = 102
 const C_TOUGH_REARGUARD = 103
 const C_COURAGE_OF_DESPERATION = 104
 const C_THE_OLD_GUARD = 105
-const C_NEYS_ESCAPE = 106
+// const C_NEYS_ESCAPE = 106
 const C_LETHARGIC_PURSUIT = 107
 
 const FIRST_RUSSIAN_CARD = 0
@@ -263,11 +263,9 @@ const NUM_AREAS = 158
 const ROAD = 1
 const TRACK = 2
 
-// Supply sources (saves some space in data.js)
-const SUPPLY_SOURCES = [
-	[ S_RIGA, S_LIVONIA, S_PSKOV, S_UKRAINE, S_TORZHOK, S_VORONEZH, S_VLADIMIR_H1, S_UNNAMED_H2, S_RYAZAN ],
-	[ S_PRUSSIA_SOUTH, S_GRAND_DUCHY_OF_WARSAW_NORTH, S_GRAND_DUCHY_OF_WARSAW_SOUTH, S_AUSTRIA ]
-]
+const SUPPLY_SOURCES = new_array_fill(ROLES.length, player => {
+	return data.areas.filter(area => area.supply === player).map(a => data.areas.indexOf(a))
+})
 const OFF_MAP_AREAS = array_sort(filter_areas(area => is_off_map(area)))
 const FRENCH_OFF_MAP_AREAS = array_sort(OFF_MAP_AREAS.filter(area => data.areas?.[area]?.nation === FRANCE))
 
@@ -619,11 +617,11 @@ function area_vp(area) {
 }
 
 function is_fortress_town(area) {
-	return data.areas[area].fortress
+	return data.areas[area].fortress === TRUE
 }
 
 function is_depot_town(area) {
-	return data.areas[area].depot
+	return data.areas[area].depot === TRUE
 }
 
 function is_key_city(area) {
@@ -669,7 +667,7 @@ function get_all_adjacent(area) {
 }
 
 function can_enter(player, area) {
-	return data.areas[area].nation === null || data.areas[area].nation === player
+	return data.areas[area].nation === undefined || data.areas[area].nation === player
 }
 
 function is_friendly_off_map_area(player, area) {
@@ -3455,13 +3453,7 @@ P.additional_replacements = {
 }
 
 // SELECT CARDS //
-const CARD_CHOICES_BY_MONTH = {
-	[JULY]: [ C_THE_CZAR_LEAVES_THE_ARMY, C_SCORCHED_EARTH, C_DAVOUT_TAKES_COMMAND, C_HARD_MARCHING_2 ],
-	[AUG]: [ C_THE_FINLAND_CORPS, C_KUTUZOV_APPOINTED, C_INFIGHTING_AND_INTRIGUE, C_HOLY_MOTHER_RUSSIA_RU ],
-	[SEPT]: [ C_TREATY_OF_BUCHAREST, C_EXHAUSTING_MARCH_2, C_PEACE_OFFER, C_IX_CORPS_ARRIVES ],
-	[OCT]: [ C_PRIDE_AND_HESITATION, C_DISORDERLY_MARCH, C_XI_CORPS_ARRIVES, C_LETHARGIC_PURSUIT ],
-	[NOV]: [ C_COSSACK_PATROLS, C_EXHAUSTING_MARCH_1, C_COURAGE_OF_DESPERATION, C_NEYS_ESCAPE ]
-}
+const CARD_CHOICES_BY_MONTH = new_array_fill(6, mon => data.cards.filter(card => card.selectable === mon).map(c => data.cards.indexOf(c)))
 
 P.select_card = {
 	_begin() {

@@ -35,23 +35,29 @@ async function main() {
 }
 
 function gen_areas(table) {
-	var row
+	var row, area
 	data.areas = [ { name: "Pool" } ]
 
 	for (row of table) {
-		data.areas.push({
+		area = {
 			name: process_area_name(row.name),
 			type: row.type,
-			fortress: Number(row.fortress) === 1,
-			nation: row.nation ? nation_id(row.nation) : null,
-			supply: Number(row.supply) === 1,
-			depot: Number(row.depot) === 1,
-			vp: Math.max(0, Number(row.vp) || 0),
 			track: [],
 			road: [],
 			bridge: [],
 			zone: row.zone
-		})
+		}
+		if (row.nation)
+			area.nation = nation_id(row.nation)
+		if (Number(row.fortress) === 1)
+			area.fortress = 1
+		if (row.supply !== "")
+			area.supply = Number(row.supply)
+		if (Number(row.depot) === 1)
+			area.depot = 1
+		if (Number(row.vp) > 0)
+			area.vp = Number(row.vp)
+		data.areas.push(area)
 	}
 
 	function nation_id(nation) {
@@ -93,19 +99,25 @@ function gen_cards(table) {
 	const BATTLE = 2
 	const RESP = 3
 
+	var row, card
 	data.cards = []
 
-	table.forEach((row) => {
-		data.cards.push({
+	for (row of table) {
+		card = {
 			name: row.name,
 			state_name: row.state_name,
 			season: card_season(row.season),
 			type: card_type(row.type),
-			ops: Number(row.ops),
-			remove: Number(row.permanently_remove),
-			must_play: Number(row.must_play)
-		})
-	})
+			ops: Number(row.ops)
+		}
+		if (Number(row.permanently_remove) === 1)
+			card.remove = 1
+		if (Number(row.must_play) === 1)
+			card.must_play = 1
+		if (row.selectable !== "")
+			card.selectable = Number(row.selectable)
+		data.cards.push(card)
+	}
 
 	function card_season(season) {
 		switch (season) {
