@@ -135,6 +135,9 @@ const C_THE_OLD_GUARD = 105
 const C_NEYS_ESCAPE = 106
 const C_LETHARGIC_PURSUIT = 107
 
+const FIRST_RUSSIAN_CARD = 0
+const LAST_RUSSIAN_CARD = 54
+
 /* TIME & SEASONS */
 const SUMMER = 0
 const WINTER = 1
@@ -481,7 +484,7 @@ function for_each_order(player, f, area) {
 
 /* CARDS */
 function card_owner(card) {
-	return data.cards[card].who
+	return card >= FIRST_RUSSIAN_CARD && card <= LAST_RUSSIAN_CARD ? RUSSIA : FRANCE
 }
 
 function card_season(card) {
@@ -489,15 +492,15 @@ function card_season(card) {
 }
 
 function is_must_play(card) {
-	return data.cards[card].immediate
+	return data.cards[card].must_play === TRUE
 }
 
 function card_ops(card) {
 	return data.cards[card].ops
 }
 
-function must_permanently_remove(card) {
-	return data.cards[card].permanently_remove
+function must_remove(card) {
+	return data.cards[card].remove === TRUE
 }
 
 function dummy(player) {
@@ -571,7 +574,7 @@ function remove_card(card) {
 }
 
 function discard_or_remove_card(card) {
-	must_permanently_remove(card) ? remove_card(card) : discard_card(card)
+	must_remove(card) ? remove_card(card) : discard_card(card)
 }
 
 function return_dummy(player) {
@@ -717,7 +720,7 @@ function default_from(area) {
 
 /* LEADERS */
 function leader_faction(leader) {
-	return data.leaders[leader].faction
+	return leader >= FIRST_RUSSIAN_LEADER && leader <= LAST_RUSSIAN_LEADER ? RUSSIA : FRANCE
 }
 
 function all_leaders(player) {
@@ -2127,7 +2130,7 @@ function on_setup(scenario, options) {
 	G.discard = [[], []]
 
 	// Each player chooses from a set of cards based on scenario and automatically gets a dummy.
-	G.hand = new_array_fill(ROLES.length, player => set_union([dummy(player)], object_copy(SCENARIO_DATA.cards_in_hand[player])))
+	G.hand = new_array_fill(ROLES.length, player => set_union([dummy(player)], object_copy(SCENARIO_DATA.hand[player])))
 
 	// Cards on the table shown to all roles.
 	G.played_cards = [[], []]

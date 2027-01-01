@@ -4,7 +4,6 @@ const data = {
 			"name": "Pool"
 		},
 		{
-			"id": 1,
 			"name": "Prussia North",
 			"type": "off_map",
 			"fortress": false,
@@ -22,7 +21,6 @@ const data = {
 			"zone": "A2"
 		},
 		{
-			"id": 2,
 			"name": "Tilsit",
 			"type": "area",
 			"fortress": false,
@@ -46,7 +44,6 @@ const data = {
 			"zone": "A2"
 		},
 		{
-			"id": 3,
 			"name": "Kaltinenai",
 			"type": "area",
 			"fortress": false,
@@ -67,7 +64,6 @@ const data = {
 			"zone": "A2"
 		},
 		{
-			"id": 4,
 			"name": "Nemaksciai",
 			"type": "area",
 			"fortress": false,
@@ -87,7 +83,6 @@ const data = {
 			"zone": "A2"
 		},
 		{
-			"id": 5,
 			"name": "Prussia South",
 			"type": "off_map",
 			"fortress": false,
@@ -104,7 +99,6 @@ const data = {
 			"zone": "A3"
 		},
 		{
-			"id": 6,
 			"name": "Kalvarija",
 			"type": "area",
 			"fortress": false,
@@ -126,7 +120,6 @@ const data = {
 			"zone": "A3"
 		},
 		{
-			"id": 7,
 			"name": "Suwalki",
 			"type": "area",
 			"fortress": false,
@@ -148,7 +141,6 @@ const data = {
 			"zone": "A3"
 		},
 		{
-			"id": 8,
 			"name": "Unnamed A3",
 			"type": "area",
 			"fortress": false,
@@ -165,7 +157,6 @@ const data = {
 			"zone": "A3"
 		},
 		{
-			"id": 9,
 			"name": "Grodno",
 			"type": "area",
 			"fortress": false,
@@ -186,7 +177,6 @@ const data = {
 			"zone": "A3"
 		},
 		{
-			"id": 10,
 			"name": "Szczuczy",
 			"type": "area",
 			"fortress": false,
@@ -203,7 +193,6 @@ const data = {
 			"zone": "A4"
 		},
 		{
-			"id": 11,
 			"name": "Grand Duchy of Warsaw North",
 			"type": "off_map",
 			"fortress": false,
@@ -220,7 +209,6 @@ const data = {
 			"zone": "A4"
 		},
 		{
-			"id": 12,
 			"name": "Bialystok",
 			"type": "area",
 			"fortress": false,
@@ -242,7 +230,6 @@ const data = {
 			"zone": "A4"
 		},
 		{
-			"id": 13,
 			"name": "Drohiczyn",
 			"type": "area",
 			"fortress": false,
@@ -261,7 +248,6 @@ const data = {
 			"zone": "A4"
 		},
 		{
-			"id": 14,
 			"name": "Grand Duchy of Warsaw South",
 			"type": "off_map",
 			"fortress": false,
@@ -282,7 +268,6 @@ const data = {
 			"zone": "A5"
 		},
 		{
-			"id": 15,
 			"name": "Biala",
 			"type": "area",
 			"fortress": false,
@@ -301,7 +286,6 @@ const data = {
 			"zone": "A5"
 		},
 		{
-			"id": 16,
 			"name": "Austria",
 			"type": "off_map",
 			"fortress": false,
@@ -318,7 +302,6 @@ const data = {
 			"zone": "A5"
 		},
 		{
-			"id": 17,
 			"name": "Lublin",
 			"type": "area",
 			"fortress": false,
@@ -335,7 +318,6 @@ const data = {
 			"zone": "A5"
 		},
 		{
-			"id": 18,
 			"name": "Zamosc",
 			"type": "area",
 			"fortress": true,
@@ -354,7 +336,6 @@ const data = {
 			"zone": "A5"
 		},
 		{
-			"id": 19,
 			"name": "Riga",
 			"type": "key_city",
 			"fortress": true,
@@ -376,7 +357,6 @@ const data = {
 			"zone": "B1"
 		},
 		{
-			"id": 20,
 			"name": "Venden",
 			"type": "area",
 			"fortress": false,
@@ -395,7 +375,6 @@ const data = {
 			"zone": "B1"
 		},
 		{
-			"id": 21,
 			"name": "Friedrichstadt",
 			"type": "area",
 			"fortress": false,
@@ -414,7 +393,6 @@ const data = {
 			"zone": "B1"
 		},
 		{
-			"id": 22,
 			"name": "Mitau",
 			"type": "area",
 			"fortress": false,
@@ -435,7 +413,6 @@ const data = {
 			"zone": "B1"
 		},
 		{
-			"id": 23,
 			"name": "Eckau",
 			"type": "area",
 			"fortress": false,
@@ -453,7 +430,6 @@ const data = {
 			"zone": "B1"
 		},
 		{
-			"id": 24,
 			"name": "Siauliai",
 			"type": "area",
 			"fortress": false,
@@ -474,7 +450,6 @@ const data = {
 			"zone": "B2"
 		},
 		{
-			"id": 25,
 			"name": "Panevezys",
 			"type": "area",
 			"fortress": false,
@@ -493,7 +468,6 @@ const data = {
 			"zone": "B2"
 		},
 		{
-			"id": 26,
 			"name": "Kedainiai",
 			"type": "area",
 			"fortress": false,
@@ -510,7 +484,6 @@ const data = {
 			"zone": "B2"
 		},
 		{
-			"id": 27,
 			"name": "Vilkomir",
 			"type": "area",
 			"fortress": false,
@@ -529,7 +502,6 @@ const data = {
 			"zone": "B2"
 		},
 		{
-			"id": 28,
 			"name": "Unnamed B2",
 			"type": "area",
 			"fortress": false,
@@ -552,7 +524,6 @@ const data = {
 			"zone": "B2"
 		},
 		{
-			"id": 29,
 			"name": "Kovno",
 			"type": "area",
 			"fortress": false,
@@ -575,7 +546,6 @@ const data = {
 			"zone": "B2"
 		},
 		{
-			"id": 30,
 			"name": "Vilna",
 			"type": "key_city",
 			"fortress": false,
@@ -598,7 +568,6 @@ const data = {
 			"zone": "B3"
 		},
 		{
-			"id": 31,
 			"name": "Onuskis",
 			"type": "area",
 			"fortress": false,
@@ -618,7 +587,6 @@ const data = {
 			"zone": "B3"
 		},
 		{
-			"id": 32,
 			"name": "Mostyr",
 			"type": "area",
 			"fortress": true,
@@ -639,7 +607,6 @@ const data = {
 			"zone": "B3"
 		},
 		{
-			"id": 33,
 			"name": "Lida",
 			"type": "area",
 			"fortress": false,
@@ -662,7 +629,6 @@ const data = {
 			"zone": "B3"
 		},
 		{
-			"id": 34,
 			"name": "Volkovysk",
 			"type": "area",
 			"fortress": false,
@@ -683,7 +649,6 @@ const data = {
 			"zone": "B4"
 		},
 		{
-			"id": 35,
 			"name": "Slonim",
 			"type": "area",
 			"fortress": false,
@@ -703,7 +668,6 @@ const data = {
 			"zone": "B4"
 		},
 		{
-			"id": 36,
 			"name": "Pruzhany",
 			"type": "area",
 			"fortress": false,
@@ -720,7 +684,6 @@ const data = {
 			"zone": "B4"
 		},
 		{
-			"id": 37,
 			"name": "Bielsk",
 			"type": "area",
 			"fortress": false,
@@ -739,7 +702,6 @@ const data = {
 			"zone": "B4"
 		},
 		{
-			"id": 38,
 			"name": "Kobryn",
 			"type": "area",
 			"fortress": false,
@@ -761,7 +723,6 @@ const data = {
 			"zone": "B5"
 		},
 		{
-			"id": 39,
 			"name": "Brest",
 			"type": "area",
 			"fortress": true,
@@ -782,7 +743,6 @@ const data = {
 			"zone": "B5"
 		},
 		{
-			"id": 40,
 			"name": "Ratno",
 			"type": "area",
 			"fortress": false,
@@ -803,7 +763,6 @@ const data = {
 			"zone": "B5"
 		},
 		{
-			"id": 41,
 			"name": "Kovel",
 			"type": "area",
 			"fortress": false,
@@ -823,7 +782,6 @@ const data = {
 			"zone": "B5"
 		},
 		{
-			"id": 42,
 			"name": "Unnamed B5",
 			"type": "area",
 			"fortress": false,
@@ -845,7 +803,6 @@ const data = {
 			"zone": "B5"
 		},
 		{
-			"id": 43,
 			"name": "Vladimir (Galicia)",
 			"type": "area",
 			"fortress": false,
@@ -865,7 +822,6 @@ const data = {
 			"zone": "B6"
 		},
 		{
-			"id": 44,
 			"name": "Lutsk",
 			"type": "area",
 			"fortress": true,
@@ -885,7 +841,6 @@ const data = {
 			"zone": "B6"
 		},
 		{
-			"id": 45,
 			"name": "Dubno",
 			"type": "area",
 			"fortress": false,
@@ -903,7 +858,6 @@ const data = {
 			"zone": "B6"
 		},
 		{
-			"id": 46,
 			"name": "Livonia",
 			"type": "off_map",
 			"fortress": false,
@@ -922,7 +876,6 @@ const data = {
 			"zone": "C1"
 		},
 		{
-			"id": 47,
 			"name": "Ostrov",
 			"type": "key_city",
 			"fortress": false,
@@ -943,7 +896,6 @@ const data = {
 			"zone": "C1"
 		},
 		{
-			"id": 48,
 			"name": "Unnamed C1",
 			"type": "area",
 			"fortress": false,
@@ -961,7 +913,6 @@ const data = {
 			"zone": "C1"
 		},
 		{
-			"id": 49,
 			"name": "Jakobstadt",
 			"type": "area",
 			"fortress": false,
@@ -983,7 +934,6 @@ const data = {
 			"zone": "C1"
 		},
 		{
-			"id": 50,
 			"name": "Ludzha",
 			"type": "area",
 			"fortress": false,
@@ -1001,7 +951,6 @@ const data = {
 			"zone": "C1"
 		},
 		{
-			"id": 51,
 			"name": "Dünaburg",
 			"type": "area",
 			"fortress": true,
@@ -1026,7 +975,6 @@ const data = {
 			"zone": "C1"
 		},
 		{
-			"id": 52,
 			"name": "Drissa",
 			"type": "area",
 			"fortress": true,
@@ -1051,7 +999,6 @@ const data = {
 			"zone": "C2"
 		},
 		{
-			"id": 53,
 			"name": "Vidzy",
 			"type": "area",
 			"fortress": false,
@@ -1074,7 +1021,6 @@ const data = {
 			"zone": "C2"
 		},
 		{
-			"id": 54,
 			"name": "Salakas",
 			"type": "area",
 			"fortress": false,
@@ -1092,7 +1038,6 @@ const data = {
 			"zone": "C2"
 		},
 		{
-			"id": 55,
 			"name": "Svencionys",
 			"type": "area",
 			"fortress": false,
@@ -1112,7 +1057,6 @@ const data = {
 			"zone": "C2"
 		},
 		{
-			"id": 56,
 			"name": "Dokshitsy",
 			"type": "area",
 			"fortress": false,
@@ -1133,7 +1077,6 @@ const data = {
 			"zone": "C3"
 		},
 		{
-			"id": 57,
 			"name": "Nastaniski",
 			"type": "area",
 			"fortress": false,
@@ -1152,7 +1095,6 @@ const data = {
 			"zone": "C3"
 		},
 		{
-			"id": 58,
 			"name": "Molodechno",
 			"type": "area",
 			"fortress": false,
@@ -1173,7 +1115,6 @@ const data = {
 			"zone": "C3"
 		},
 		{
-			"id": 59,
 			"name": "Volozhin",
 			"type": "area",
 			"fortress": false,
@@ -1190,7 +1131,6 @@ const data = {
 			"zone": "C3"
 		},
 		{
-			"id": 60,
 			"name": "Minsk",
 			"type": "key_city",
 			"fortress": false,
@@ -1214,7 +1154,6 @@ const data = {
 			"zone": "C3"
 		},
 		{
-			"id": 61,
 			"name": "Pleshchenitsy",
 			"type": "area",
 			"fortress": false,
@@ -1235,7 +1174,6 @@ const data = {
 			"zone": "C3"
 		},
 		{
-			"id": 62,
 			"name": "Novgrudok",
 			"type": "area",
 			"fortress": false,
@@ -1257,7 +1195,6 @@ const data = {
 			"zone": "C4"
 		},
 		{
-			"id": 63,
 			"name": "Nesvich",
 			"type": "area",
 			"fortress": false,
@@ -1279,7 +1216,6 @@ const data = {
 			"zone": "C4"
 		},
 		{
-			"id": 64,
 			"name": "Slutsk",
 			"type": "area",
 			"fortress": false,
@@ -1296,7 +1232,6 @@ const data = {
 			"zone": "C4"
 		},
 		{
-			"id": 65,
 			"name": "Kletsk",
 			"type": "area",
 			"fortress": false,
@@ -1313,7 +1248,6 @@ const data = {
 			"zone": "C4"
 		},
 		{
-			"id": 66,
 			"name": "Pinsk",
 			"type": "area",
 			"fortress": false,
@@ -1332,7 +1266,6 @@ const data = {
 			"zone": "C5"
 		},
 		{
-			"id": 67,
 			"name": "Unnamed C6",
 			"type": "area",
 			"fortress": false,
@@ -1351,7 +1284,6 @@ const data = {
 			"zone": "C6"
 		},
 		{
-			"id": 68,
 			"name": "Rovno",
 			"type": "area",
 			"fortress": false,
@@ -1369,7 +1301,6 @@ const data = {
 			"zone": "C6"
 		},
 		{
-			"id": 69,
 			"name": "Ostrog",
 			"type": "area",
 			"fortress": false,
@@ -1388,7 +1319,6 @@ const data = {
 			"zone": "C6"
 		},
 		{
-			"id": 70,
 			"name": "Novograd",
 			"type": "area",
 			"fortress": false,
@@ -1405,7 +1335,6 @@ const data = {
 			"zone": "C6"
 		},
 		{
-			"id": 71,
 			"name": "Moldavia",
 			"type": "off_map",
 			"fortress": false,
@@ -1421,7 +1350,6 @@ const data = {
 			"zone": "C6"
 		},
 		{
-			"id": 72,
 			"name": "Pskov",
 			"type": "off_map",
 			"fortress": false,
@@ -1438,7 +1366,6 @@ const data = {
 			"zone": "D1"
 		},
 		{
-			"id": 73,
 			"name": "Opochka",
 			"type": "area",
 			"fortress": false,
@@ -1457,7 +1384,6 @@ const data = {
 			"zone": "D1"
 		},
 		{
-			"id": 74,
 			"name": "Unnamed D1",
 			"type": "area",
 			"fortress": false,
@@ -1474,7 +1400,6 @@ const data = {
 			"zone": "D1"
 		},
 		{
-			"id": 75,
 			"name": "Sevezh",
 			"type": "area",
 			"fortress": true,
@@ -1495,7 +1420,6 @@ const data = {
 			"zone": "D1"
 		},
 		{
-			"id": 76,
 			"name": "Rudnya",
 			"type": "area",
 			"fortress": false,
@@ -1516,7 +1440,6 @@ const data = {
 			"zone": "D1"
 		},
 		{
-			"id": 77,
 			"name": "Polotsk",
 			"type": "area",
 			"fortress": true,
@@ -1543,7 +1466,6 @@ const data = {
 			"zone": "D2"
 		},
 		{
-			"id": 78,
 			"name": "Disna",
 			"type": "area",
 			"fortress": false,
@@ -1566,7 +1488,6 @@ const data = {
 			"zone": "D2"
 		},
 		{
-			"id": 79,
 			"name": "Kamen",
 			"type": "area",
 			"fortress": false,
@@ -1589,7 +1510,6 @@ const data = {
 			"zone": "D2"
 		},
 		{
-			"id": 80,
 			"name": "Lepel",
 			"type": "area",
 			"fortress": false,
@@ -1613,7 +1533,6 @@ const data = {
 			"zone": "D3"
 		},
 		{
-			"id": 81,
 			"name": "Senno",
 			"type": "area",
 			"fortress": false,
@@ -1633,7 +1552,6 @@ const data = {
 			"zone": "D3"
 		},
 		{
-			"id": 82,
 			"name": "Kokhanovo",
 			"type": "area",
 			"fortress": false,
@@ -1656,7 +1574,6 @@ const data = {
 			"zone": "D3"
 		},
 		{
-			"id": 83,
 			"name": "Borisov",
 			"type": "area",
 			"fortress": true,
@@ -1679,7 +1596,6 @@ const data = {
 			"zone": "D3"
 		},
 		{
-			"id": 84,
 			"name": "Mogilev",
 			"type": "key_city",
 			"fortress": true,
@@ -1703,7 +1619,6 @@ const data = {
 			"zone": "D4"
 		},
 		{
-			"id": 85,
 			"name": "Bobruysk",
 			"type": "area",
 			"fortress": true,
@@ -1722,7 +1637,6 @@ const data = {
 			"zone": "D4"
 		},
 		{
-			"id": 86,
 			"name": "Igumen",
 			"type": "area",
 			"fortress": false,
@@ -1739,7 +1653,6 @@ const data = {
 			"zone": "D4"
 		},
 		{
-			"id": 87,
 			"name": "Ragostov",
 			"type": "area",
 			"fortress": false,
@@ -1763,7 +1676,6 @@ const data = {
 			"zone": "E4"
 		},
 		{
-			"id": 88,
 			"name": "Mozyr",
 			"type": "area",
 			"fortress": true,
@@ -1782,7 +1694,6 @@ const data = {
 			"zone": "D5"
 		},
 		{
-			"id": 89,
 			"name": "Unnamed D5",
 			"type": "area",
 			"fortress": false,
@@ -1799,7 +1710,6 @@ const data = {
 			"zone": "D5"
 		},
 		{
-			"id": 90,
 			"name": "Unnamed D6",
 			"type": "area",
 			"fortress": false,
@@ -1816,7 +1726,6 @@ const data = {
 			"zone": "D6"
 		},
 		{
-			"id": 91,
 			"name": "Zhitomir",
 			"type": "area",
 			"fortress": false,
@@ -1834,7 +1743,6 @@ const data = {
 			"zone": "D6"
 		},
 		{
-			"id": 92,
 			"name": "Kiev",
 			"type": "key_city",
 			"fortress": true,
@@ -1855,7 +1763,6 @@ const data = {
 			"zone": "D6"
 		},
 		{
-			"id": 93,
 			"name": "Bezhanitzy",
 			"type": "key_city",
 			"fortress": false,
@@ -1872,7 +1779,6 @@ const data = {
 			"zone": "E1"
 		},
 		{
-			"id": 94,
 			"name": "Unnamed E1",
 			"type": "area",
 			"fortress": false,
@@ -1889,7 +1795,6 @@ const data = {
 			"zone": "E1"
 		},
 		{
-			"id": 95,
 			"name": "Velikiye Luki",
 			"type": "area",
 			"fortress": false,
@@ -1909,7 +1814,6 @@ const data = {
 			"zone": "E1"
 		},
 		{
-			"id": 96,
 			"name": "Toropets",
 			"type": "area",
 			"fortress": false,
@@ -1927,7 +1831,6 @@ const data = {
 			"zone": "E1"
 		},
 		{
-			"id": 97,
 			"name": "Usvyaty",
 			"type": "area",
 			"fortress": false,
@@ -1948,7 +1851,6 @@ const data = {
 			"zone": "E2"
 		},
 		{
-			"id": 98,
 			"name": "Unnamed E2",
 			"type": "area",
 			"fortress": false,
@@ -1965,7 +1867,6 @@ const data = {
 			"zone": "E2"
 		},
 		{
-			"id": 99,
 			"name": "Poreczie",
 			"type": "area",
 			"fortress": false,
@@ -1986,7 +1887,6 @@ const data = {
 			"zone": "E2"
 		},
 		{
-			"id": 100,
 			"name": "Vitebsk",
 			"type": "key_city",
 			"fortress": true,
@@ -2013,7 +1913,6 @@ const data = {
 			"zone": "E2"
 		},
 		{
-			"id": 101,
 			"name": "Smolensk",
 			"type": "key_city",
 			"fortress": true,
@@ -2038,7 +1937,6 @@ const data = {
 			"zone": "E2"
 		},
 		{
-			"id": 102,
 			"name": "Babinovichi",
 			"type": "area",
 			"fortress": false,
@@ -2060,7 +1958,6 @@ const data = {
 			"zone": "E3"
 		},
 		{
-			"id": 103,
 			"name": "Orsha",
 			"type": "area",
 			"fortress": false,
@@ -2084,7 +1981,6 @@ const data = {
 			"zone": "E3"
 		},
 		{
-			"id": 104,
 			"name": "Mstislavl",
 			"type": "area",
 			"fortress": false,
@@ -2105,7 +2001,6 @@ const data = {
 			"zone": "E3"
 		},
 		{
-			"id": 105,
 			"name": "Unnamed E4",
 			"type": "area",
 			"fortress": false,
@@ -2127,7 +2022,6 @@ const data = {
 			"zone": "E4"
 		},
 		{
-			"id": 106,
 			"name": "Klimovich",
 			"type": "area",
 			"fortress": false,
@@ -2144,7 +2038,6 @@ const data = {
 			"zone": "E4"
 		},
 		{
-			"id": 107,
 			"name": "Novozybkov",
 			"type": "area",
 			"fortress": false,
@@ -2161,7 +2054,6 @@ const data = {
 			"zone": "E4"
 		},
 		{
-			"id": 108,
 			"name": "Novo Belitza",
 			"type": "area",
 			"fortress": false,
@@ -2181,7 +2073,6 @@ const data = {
 			"zone": "E5"
 		},
 		{
-			"id": 109,
 			"name": "Unnamed E5 West",
 			"type": "area",
 			"fortress": false,
@@ -2201,7 +2092,6 @@ const data = {
 			"zone": "E5"
 		},
 		{
-			"id": 110,
 			"name": "Unnamed E5 East",
 			"type": "area",
 			"fortress": false,
@@ -2223,7 +2113,6 @@ const data = {
 			"zone": "E5"
 		},
 		{
-			"id": 111,
 			"name": "Gorodnya",
 			"type": "area",
 			"fortress": false,
@@ -2242,7 +2131,6 @@ const data = {
 			"zone": "E5"
 		},
 		{
-			"id": 112,
 			"name": "Kozelets",
 			"type": "area",
 			"fortress": false,
@@ -2263,7 +2151,6 @@ const data = {
 			"zone": "E6"
 		},
 		{
-			"id": 113,
 			"name": "Ukraine",
 			"type": "off_map",
 			"fortress": false,
@@ -2281,7 +2168,6 @@ const data = {
 			"zone": "E6"
 		},
 		{
-			"id": 114,
 			"name": "Belyy",
 			"type": "area",
 			"fortress": false,
@@ -2299,7 +2185,6 @@ const data = {
 			"zone": "F2"
 		},
 		{
-			"id": 115,
 			"name": "Dukhovshchina",
 			"type": "area",
 			"fortress": false,
@@ -2320,7 +2205,6 @@ const data = {
 			"zone": "F2"
 		},
 		{
-			"id": 116,
 			"name": "Sychevka",
 			"type": "area",
 			"fortress": false,
@@ -2340,7 +2224,6 @@ const data = {
 			"zone": "F2"
 		},
 		{
-			"id": 117,
 			"name": "Unnamed F2",
 			"type": "area",
 			"fortress": false,
@@ -2359,7 +2242,6 @@ const data = {
 			"zone": "F2"
 		},
 		{
-			"id": 118,
 			"name": "Vyazma",
 			"type": "area",
 			"fortress": false,
@@ -2380,7 +2262,6 @@ const data = {
 			"zone": "F2"
 		},
 		{
-			"id": 119,
 			"name": "Dorogobuzh",
 			"type": "area",
 			"fortress": false,
@@ -2402,7 +2283,6 @@ const data = {
 			"zone": "F3"
 		},
 		{
-			"id": 120,
 			"name": "Sverskovo",
 			"type": "area",
 			"fortress": false,
@@ -2424,7 +2304,6 @@ const data = {
 			"zone": "F3"
 		},
 		{
-			"id": 121,
 			"name": "Unnamed F3",
 			"type": "area",
 			"fortress": false,
@@ -2442,7 +2321,6 @@ const data = {
 			"zone": "F3"
 		},
 		{
-			"id": 122,
 			"name": "Roslavl",
 			"type": "area",
 			"fortress": false,
@@ -2463,7 +2341,6 @@ const data = {
 			"zone": "F3"
 		},
 		{
-			"id": 123,
 			"name": "Bryansk",
 			"type": "area",
 			"fortress": false,
@@ -2481,7 +2358,6 @@ const data = {
 			"zone": "F4"
 		},
 		{
-			"id": 124,
 			"name": "Surazh",
 			"type": "area",
 			"fortress": false,
@@ -2498,7 +2374,6 @@ const data = {
 			"zone": "F4"
 		},
 		{
-			"id": 125,
 			"name": "Trubshevsk",
 			"type": "area",
 			"fortress": false,
@@ -2515,7 +2390,6 @@ const data = {
 			"zone": "F4"
 		},
 		{
-			"id": 126,
 			"name": "Starodub",
 			"type": "area",
 			"fortress": false,
@@ -2535,7 +2409,6 @@ const data = {
 			"zone": "F4"
 		},
 		{
-			"id": 127,
 			"name": "Novgorod Severskiy",
 			"type": "area",
 			"fortress": false,
@@ -2554,7 +2427,6 @@ const data = {
 			"zone": "F5"
 		},
 		{
-			"id": 128,
 			"name": "Sosnitsa",
 			"type": "area",
 			"fortress": false,
@@ -2573,7 +2445,6 @@ const data = {
 			"zone": "F5"
 		},
 		{
-			"id": 129,
 			"name": "Chernigov",
 			"type": "area",
 			"fortress": false,
@@ -2594,7 +2465,6 @@ const data = {
 			"zone": "F6"
 		},
 		{
-			"id": 130,
 			"name": "Nezhin",
 			"type": "area",
 			"fortress": false,
@@ -2611,7 +2481,6 @@ const data = {
 			"zone": "F6"
 		},
 		{
-			"id": 131,
 			"name": "Torzhok",
 			"type": "area",
 			"fortress": false,
@@ -2627,7 +2496,6 @@ const data = {
 			"zone": "G1"
 		},
 		{
-			"id": 132,
 			"name": "Tver",
 			"type": "key_city",
 			"fortress": false,
@@ -2650,7 +2518,6 @@ const data = {
 			"zone": "G1"
 		},
 		{
-			"id": 133,
 			"name": "Staritsa",
 			"type": "area",
 			"fortress": false,
@@ -2675,7 +2542,6 @@ const data = {
 			"zone": "G1"
 		},
 		{
-			"id": 134,
 			"name": "Voskresentsk",
 			"type": "area",
 			"fortress": false,
@@ -2695,7 +2561,6 @@ const data = {
 			"zone": "G1"
 		},
 		{
-			"id": 135,
 			"name": "Klin",
 			"type": "area",
 			"fortress": false,
@@ -2714,7 +2579,6 @@ const data = {
 			"zone": "G1"
 		},
 		{
-			"id": 136,
 			"name": "Gzhatsk",
 			"type": "area",
 			"fortress": false,
@@ -2738,7 +2602,6 @@ const data = {
 			"zone": "G2"
 		},
 		{
-			"id": 137,
 			"name": "Mozhaysk",
 			"type": "area",
 			"fortress": false,
@@ -2758,7 +2621,6 @@ const data = {
 			"zone": "G2"
 		},
 		{
-			"id": 138,
 			"name": "Silenki",
 			"type": "area",
 			"fortress": false,
@@ -2777,7 +2639,6 @@ const data = {
 			"zone": "G2"
 		},
 		{
-			"id": 139,
 			"name": "Maloyaroslavet",
 			"type": "area",
 			"fortress": false,
@@ -2800,7 +2661,6 @@ const data = {
 			"zone": "G2"
 		},
 		{
-			"id": 140,
 			"name": "Tarutino",
 			"type": "area",
 			"fortress": false,
@@ -2818,7 +2678,6 @@ const data = {
 			"zone": "G2"
 		},
 		{
-			"id": 141,
 			"name": "Yukhnov",
 			"type": "area",
 			"fortress": false,
@@ -2840,7 +2699,6 @@ const data = {
 			"zone": "G3"
 		},
 		{
-			"id": 142,
 			"name": "Kaluga",
 			"type": "key_city",
 			"fortress": false,
@@ -2860,7 +2718,6 @@ const data = {
 			"zone": "G3"
 		},
 		{
-			"id": 143,
 			"name": "Koselysk",
 			"type": "area",
 			"fortress": false,
@@ -2879,7 +2736,6 @@ const data = {
 			"zone": "G3"
 		},
 		{
-			"id": 144,
 			"name": "Belev",
 			"type": "area",
 			"fortress": false,
@@ -2896,7 +2752,6 @@ const data = {
 			"zone": "G4"
 		},
 		{
-			"id": 145,
 			"name": "Orel",
 			"type": "area",
 			"fortress": false,
@@ -2915,7 +2770,6 @@ const data = {
 			"zone": "G4"
 		},
 		{
-			"id": 146,
 			"name": "Karachev",
 			"type": "area",
 			"fortress": false,
@@ -2932,7 +2786,6 @@ const data = {
 			"zone": "G4"
 		},
 		{
-			"id": 147,
 			"name": "Voronezh",
 			"type": "off_map",
 			"fortress": false,
@@ -2948,7 +2801,6 @@ const data = {
 			"zone": "H4"
 		},
 		{
-			"id": 148,
 			"name": "Kortseva",
 			"type": "area",
 			"fortress": false,
@@ -2964,7 +2816,6 @@ const data = {
 			"zone": "H1"
 		},
 		{
-			"id": 149,
 			"name": "Vladimir (Russia)",
 			"type": "off_map",
 			"fortress": false,
@@ -2980,7 +2831,6 @@ const data = {
 			"zone": "H1"
 		},
 		{
-			"id": 150,
 			"name": "Moscow",
 			"type": "moscow",
 			"fortress": false,
@@ -3004,7 +2854,6 @@ const data = {
 			"zone": "H2"
 		},
 		{
-			"id": 151,
 			"name": "Unnamed H2",
 			"type": "area",
 			"fortress": false,
@@ -3020,7 +2869,6 @@ const data = {
 			"zone": "H2"
 		},
 		{
-			"id": 152,
 			"name": "Serpukhov",
 			"type": "area",
 			"fortress": false,
@@ -3038,7 +2886,6 @@ const data = {
 			"zone": "H2"
 		},
 		{
-			"id": 153,
 			"name": "Ryazan",
 			"type": "off_map",
 			"fortress": false,
@@ -3054,7 +2901,6 @@ const data = {
 			"zone": "H3"
 		},
 		{
-			"id": 154,
 			"name": "Tula",
 			"type": "area",
 			"fortress": false,
@@ -3072,7 +2918,6 @@ const data = {
 			"zone": "H3"
 		},
 		{
-			"id": 155,
 			"name": "Unnamed H3",
 			"type": "area",
 			"fortress": false,
@@ -3089,7 +2934,6 @@ const data = {
 			"zone": "H3"
 		},
 		{
-			"id": 156,
 			"name": "Unnamed H4",
 			"type": "area",
 			"fortress": false,
@@ -4159,1192 +4003,976 @@ const data = {
 	],
 	"cards": [
 		{
-			"id": 0,
-			"who": 0,
 			"name": "Dummy",
 			"state_name": "dummy_ru",
 			"season": 2,
 			"type": 0,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 1,
-			"who": 0,
 			"name": "Well-Disciplined Retreat",
 			"state_name": "well_disciplined_retreat",
 			"season": 0,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 2,
-			"who": 0,
 			"name": "Confused Retreat",
 			"state_name": "confused_retreat",
 			"season": 0,
 			"type": 1,
 			"ops": 1,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 3,
-			"who": 0,
 			"name": "Opolchenie",
 			"state_name": "opolchenie",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 4,
-			"who": 0,
 			"name": "Evasive Maneuvers",
 			"state_name": "evasive_maneuvers",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 5,
-			"who": 0,
 			"name": "Idle Reserves",
 			"state_name": "idle_reserves",
 			"season": 0,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 6,
-			"who": 0,
 			"name": "Bagration's Retreat",
 			"state_name": "bagrations_retreat",
 			"season": 0,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 7,
-			"who": 0,
 			"name": "Indecision",
 			"state_name": "indecision",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 8,
-			"who": 0,
 			"name": "Fighting Withdrawal",
 			"state_name": "fighting_withdrawal",
 			"season": 0,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 9,
-			"who": 0,
 			"name": "Uninspired Tactics",
 			"state_name": "uninspired_tactics",
 			"season": 0,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 10,
-			"who": 0,
 			"name": "Scorched Earth",
 			"state_name": "scorched_earth",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 11,
-			"who": 0,
 			"name": "Holy Mother Russia",
 			"state_name": "holy_mother_russia_ru",
 			"season": 0,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 12,
-			"who": 0,
 			"name": "Outflanking",
 			"state_name": "outflanking",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 13,
-			"who": 0,
 			"name": "Garrison Troops",
 			"state_name": "garrison_troops",
 			"season": 2,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 14,
-			"who": 0,
 			"name": "Extreme Weather",
 			"state_name": "extreme_weather_ru",
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 15,
-			"who": 0,
 			"name": "Pride and Hesitation",
 			"state_name": "pride_and_hesitation",
 			"season": 2,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 16,
-			"who": 0,
 			"name": "Kutuzov Appointed",
 			"state_name": "kutuzov_appointed",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 17,
-			"who": 0,
 			"name": "The Finland Corps",
 			"state_name": "the_finland_corps",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 18,
-			"who": 0,
 			"name": "Treaty of Bucharest",
 			"state_name": "treaty_of_bucharest",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 19,
-			"who": 0,
 			"name": "The Czar Leaves The Army",
 			"state_name": "the_czar_leaves_the_army",
 			"season": 2,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 20,
-			"who": 0,
 			"name": "Flying Columns",
 			"state_name": "flying_columns",
 			"season": 2,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 21,
-			"who": 0,
 			"name": "Overstretched Logistics",
 			"state_name": "overstretched_logistics",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 22,
-			"who": 0,
 			"name": "City Ablaze!",
 			"state_name": "city_ablaze",
 			"season": 2,
 			"type": 3,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 23,
-			"who": 0,
 			"name": "Stubborn Rearguard",
 			"state_name": "stubborn_rearguard",
 			"season": 2,
 			"type": 3,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 24,
-			"who": 0,
 			"name": "New Posting",
 			"state_name": "new_posting",
 			"season": 2,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 25,
-			"who": 0,
 			"name": "Exhausting March",
 			"state_name": "exhausting_march",
 			"season": 2,
 			"type": 3,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 26,
-			"who": 0,
 			"name": "Exhausting March",
 			"state_name": "exhausting_march",
 			"season": 2,
 			"type": 3,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 27,
-			"who": 0,
 			"name": "Unexpected Retreat",
 			"state_name": "unexpected_retreat",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 28,
-			"who": 0,
 			"name": "Poor Coordination",
 			"state_name": "poor_coordination_ru",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 29,
-			"who": 0,
 			"name": "Cavalry Screening",
 			"state_name": "cavalry_screening",
 			"season": 2,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 30,
-			"who": 0,
 			"name": "Devastated Landscape",
 			"state_name": "devastated_landscape",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 31,
-			"who": 0,
 			"name": "Stoic Infantry",
 			"state_name": "stoic_infantry",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 32,
-			"who": 0,
 			"name": "The Artillery Corps",
 			"state_name": "the_artillery_corps",
 			"season": 2,
 			"type": 2,
 			"ops": 4,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 33,
-			"who": 0,
 			"name": "Fortifications",
 			"state_name": "fortifications",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 34,
-			"who": 0,
 			"name": "Platov's Cossacks",
 			"state_name": "platovs_cossacks",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 35,
-			"who": 0,
 			"name": "Fickle Habsburgs",
 			"state_name": "fickle_habsburgs",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 36,
-			"who": 0,
 			"name": "Infantry Squares",
 			"state_name": "infantry_squares_ru",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 37,
-			"who": 0,
 			"name": "Enveloping Moves",
 			"state_name": "enveloping_moves",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 38,
-			"who": 0,
 			"name": "Konstantine's Corps",
 			"state_name": "konstantines_corps",
 			"season": 2,
 			"type": 2,
 			"ops": 4,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 39,
-			"who": 0,
 			"name": "Cavalry Charge",
 			"state_name": "cavalry_charge_ru",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 40,
-			"who": 0,
 			"name": "Delayed Forces",
 			"state_name": "delayed_forces_ru",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 41,
-			"who": 0,
 			"name": "Fierce Fighting",
 			"state_name": "fierce_fighting_ru",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 42,
-			"who": 0,
 			"name": "Command Friction",
 			"state_name": "command_friction",
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 43,
-			"who": 0,
 			"name": "Exhausted Horses",
 			"state_name": "exhausted_horses",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 44,
-			"who": 0,
 			"name": "Disease & Starvation",
 			"state_name": "disease_and_starvation",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 45,
-			"who": 0,
 			"name": "Poor Logistics",
 			"state_name": "poor_logistics",
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 46,
-			"who": 0,
 			"name": "Devastated Countryside",
 			"state_name": "devastated_countryside",
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 47,
-			"who": 0,
 			"name": "Treacherous Allies",
 			"state_name": "treacherous_allies",
 			"season": 1,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 48,
-			"who": 0,
 			"name": "Disorderly March",
 			"state_name": "disorderly_march",
 			"season": 1,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 49,
-			"who": 0,
 			"name": "Cossack Patrols",
 			"state_name": "cossack_patrols",
 			"season": 1,
 			"type": 1,
 			"ops": 4,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 50,
-			"who": 0,
 			"name": "Crumbling Cohesion",
 			"state_name": "crumbling_cohesion",
 			"season": 1,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 51,
-			"who": 0,
 			"name": "Unreliable Germans",
 			"state_name": "unreliable_germans",
 			"season": 1,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 52,
-			"who": 0,
 			"name": "Barclay de Tolly Resigns",
 			"state_name": "barclay_de_tolly_resigns",
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": true,
-			"immediate": true
+			"remove": 1,
+			"must_play": 1
 		},
 		{
-			"id": 53,
-			"who": 0,
 			"name": "Aggressive Cossacks",
 			"state_name": "aggressive_cossacks",
 			"season": 1,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 54,
-			"who": 1,
 			"name": "Dummy",
 			"state_name": "dummy_fr",
 			"season": 2,
 			"type": 0,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 55,
-			"who": 1,
 			"name": "Hard Marching",
 			"state_name": "hard_marching",
 			"season": 0,
 			"type": 1,
 			"ops": 4,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 56,
-			"who": 1,
 			"name": "Hard Marching",
 			"state_name": "hard_marching",
 			"season": 0,
 			"type": 1,
 			"ops": 4,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 57,
-			"who": 1,
 			"name": "War Weariness",
 			"state_name": "war_weariness",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 58,
-			"who": 1,
 			"name": "Holy Mother Russia",
 			"state_name": "holy_mother_russia_fr",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 59,
-			"who": 1,
 			"name": "Polish Support",
 			"state_name": "polish_support",
 			"season": 0,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 60,
-			"who": 1,
 			"name": "Outflanking",
 			"state_name": "outflanking",
 			"season": 0,
 			"type": 2,
 			"ops": 4,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 61,
-			"who": 1,
 			"name": "Unsuccessful Disengagement",
 			"state_name": "unsuccessful_disengagement",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 62,
-			"who": 1,
 			"name": "Infighting & Intrigue",
 			"state_name": "infighting_and_intrigue",
 			"season": 0,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 63,
-			"who": 1,
 			"name": "Fast Marching",
 			"state_name": "fast_marching",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 64,
-			"who": 1,
 			"name": "Fast Marching",
 			"state_name": "fast_marching",
 			"season": 0,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 65,
-			"who": 1,
 			"name": "Grand Battery",
 			"state_name": "grand_battery",
 			"season": 0,
 			"type": 2,
 			"ops": 4,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 66,
-			"who": 1,
 			"name": "Cavalry Charge",
 			"state_name": "cavalry_charge_fr",
 			"season": 0,
 			"type": 2,
 			"ops": 4,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 67,
-			"who": 1,
 			"name": "Murat's Cavalry",
 			"state_name": "murats_cavalry",
 			"season": 0,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 68,
-			"who": 1,
 			"name": "Skillfull Maneuvers",
 			"state_name": "skillfull_maneuvers",
 			"season": 0,
 			"type": 1,
 			"ops": 4,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 69,
-			"who": 1,
 			"name": "Peace Offer",
 			"state_name": "peace_offer",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 70,
-			"who": 1,
 			"name": "Infantry Squares",
 			"state_name": "infantry_squares_fr",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 71,
-			"who": 1,
 			"name": "Davout Takes Command",
 			"state_name": "davout_takes_command",
 			"season": 2,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 72,
-			"who": 1,
 			"name": "Outflanking",
 			"state_name": "outflanking",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 73,
-			"who": 1,
 			"name": "IX Corps Arrives",
 			"state_name": "ix_corps_arrives",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 74,
-			"who": 1,
 			"name": "XI Corps Arrives",
 			"state_name": "xi_corps_arrives",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 75,
-			"who": 1,
 			"name": "Confusing Orders",
 			"state_name": "confusing_orders",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 76,
-			"who": 1,
 			"name": "Poor Communications",
 			"state_name": "poor_communications",
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 77,
-			"who": 1,
 			"name": "Poor Coordination",
 			"state_name": "poor_coordination_fr",
 			"season": 2,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 78,
-			"who": 1,
 			"name": "Jérôme Goes Home",
 			"state_name": "jerome_goes_home",
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": true,
-			"immediate": true
+			"remove": 1,
+			"must_play": 1
 		},
 		{
-			"id": 79,
-			"who": 1,
 			"name": "Good Leadership",
 			"state_name": "good_leadership",
 			"season": 2,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 80,
-			"who": 1,
 			"name": "Combined Arms",
 			"state_name": "combined_arms",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 81,
-			"who": 1,
 			"name": "Confusions and Delays",
 			"state_name": "confusions_and_delays",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 82,
-			"who": 1,
 			"name": "Saint–Cyr's VI Corps",
 			"state_name": "saint_cyrs_vi_corps",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 83,
-			"who": 1,
 			"name": "Eblé's Pontoneers",
 			"state_name": "ebles_pontoneers",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 84,
-			"who": 1,
 			"name": "Stubborn Rearguard",
 			"state_name": "stubborn_rearguard",
 			"season": 2,
 			"type": 3,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 85,
-			"who": 1,
 			"name": "The Imperial Guard",
 			"state_name": "the_imperial_guard",
 			"season": 2,
 			"type": 2,
 			"ops": 4,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 86,
-			"who": 1,
 			"name": "Delayed Forces",
 			"state_name": "delayed_forces_fr",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 87,
-			"who": 1,
 			"name": "Napoléon's Marshals",
 			"state_name": "napoleons_marshals",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 88,
-			"who": 1,
 			"name": "Fierce Fighting",
 			"state_name": "fierce_fighting_fr",
 			"season": 2,
 			"type": 2,
 			"ops": 4,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 89,
-			"who": 1,
 			"name": "Ney's III Corps",
 			"state_name": "neys_iii_corps",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 90,
-			"who": 1,
 			"name": "Eugène's IV Corps",
 			"state_name": "eugenes_iv_corps",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 91,
-			"who": 1,
 			"name": "Poniatowski's V Corps",
 			"state_name": "poniatowskis_v_corps",
 			"season": 2,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 92,
-			"who": 1,
 			"name": "Inferior Gunpowder",
 			"state_name": "inferior_gunpowder",
 			"season": 2,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 93,
-			"who": 1,
 			"name": "Chaos In The Rear Areas",
 			"state_name": "chaos_in_the_rear_areas",
 			"season": 2,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 94,
-			"who": 1,
 			"name": "Vulnerable Supply Lines",
 			"state_name": "vulnerable_supply_lines",
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 95,
-			"who": 1,
 			"name": "Freezing Weather",
 			"state_name": "freezing_weather",
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 96,
-			"who": 1,
 			"name": "Extreme Weather",
 			"state_name": "extreme_weather_fr",
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 97,
-			"who": 1,
 			"name": "Logistics Collapse",
 			"state_name": "logistics_collapse",
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": true,
-			"immediate": true
+			"remove": 1,
+			"must_play": 1
 		},
 		{
-			"id": 98,
-			"who": 1,
 			"name": "Chaotic Food Distribution",
 			"state_name": "chaotic_food_distribution",
 			"season": 1,
 			"type": 1,
 			"ops": 0,
-			"permanently_remove": false,
-			"immediate": true
+			"remove": 0,
+			"must_play": 1
 		},
 		{
-			"id": 99,
-			"who": 1,
 			"name": "Much Needed Victuals",
 			"state_name": "much_needed_victuals",
 			"season": 1,
 			"type": 1,
 			"ops": 1,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 100,
-			"who": 1,
 			"name": "Energetic Leadership",
 			"state_name": "energetic_leadership",
 			"season": 1,
 			"type": 1,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 101,
-			"who": 1,
 			"name": "Inferior Musketry",
 			"state_name": "inferior_musketry",
 			"season": 1,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 102,
-			"who": 1,
 			"name": "Napoléon Returns to Paris",
 			"state_name": "napoleon_returns_to_paris",
 			"season": 1,
 			"type": 1,
 			"ops": 1,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 103,
-			"who": 1,
 			"name": "Tough Rearguard",
 			"state_name": "tough_rearguard",
 			"season": 1,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 104,
-			"who": 1,
 			"name": "Courage of Desperation",
 			"state_name": "courage_of_desperation",
 			"season": 1,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 105,
-			"who": 1,
 			"name": "The Old Guard",
 			"state_name": "the_old_guard",
 			"season": 1,
 			"type": 2,
 			"ops": 3,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		},
 		{
-			"id": 106,
-			"who": 1,
 			"name": "Ney's Escape",
 			"state_name": "neys_escape",
 			"season": 1,
 			"type": 2,
 			"ops": 2,
-			"permanently_remove": true,
-			"immediate": false
+			"remove": 1,
+			"must_play": 0
 		},
 		{
-			"id": 107,
-			"who": 1,
 			"name": "Lethargic Pursuit",
 			"state_name": "lethargic_pursuit",
 			"season": 1,
 			"type": 1,
 			"ops": 2,
-			"permanently_remove": false,
-			"immediate": false
+			"remove": 0,
+			"must_play": 0
 		}
 	],
 	"scenarios": [
@@ -5359,7 +4987,9 @@ const data = {
 				3,
 				4
 			],
-			"cards_in_hand": [
+			"french_logistic_preparations": 1,
+			"winter": 0,
+			"hand": [
 				[
 					1,
 					2,
@@ -5371,12 +5001,6 @@ const data = {
 					67
 				]
 			],
-			"removed_cards": [
-				[],
-				[]
-			],
-			"french_logistic_preparations": true,
-			"winter": false,
 			"deck": [
 				[
 					3,
@@ -5505,7 +5129,9 @@ const data = {
 				3,
 				4
 			],
-			"cards_in_hand": [
+			"french_logistic_preparations": 1,
+			"winter": 0,
+			"hand": [
 				[
 					1,
 					2,
@@ -5517,12 +5143,6 @@ const data = {
 					67
 				]
 			],
-			"removed_cards": [
-				[],
-				[]
-			],
-			"french_logistic_preparations": true,
-			"winter": false,
 			"deck": [
 				[
 					3,
@@ -5651,7 +5271,9 @@ const data = {
 				3,
 				4
 			],
-			"cards_in_hand": [
+			"french_logistic_preparations": 1,
+			"winter": 1,
+			"hand": [
 				[
 					1,
 					2,
@@ -5663,12 +5285,6 @@ const data = {
 					67
 				]
 			],
-			"removed_cards": [
-				[],
-				[]
-			],
-			"french_logistic_preparations": true,
-			"winter": true,
 			"deck": [
 				[
 					3,
@@ -5797,7 +5413,9 @@ const data = {
 				2,
 				2
 			],
-			"cards_in_hand": [
+			"french_logistic_preparations": 0,
+			"winter": 0,
+			"hand": [
 				[
 					3,
 					8
@@ -5807,22 +5425,6 @@ const data = {
 					61
 				]
 			],
-			"removed_cards": [
-				[
-					2,
-					6,
-					19,
-					43
-				],
-				[
-					55,
-					63,
-					71,
-					78
-				]
-			],
-			"french_logistic_preparations": false,
-			"winter": false,
 			"deck": [
 				[
 					1,
@@ -5953,7 +5555,9 @@ const data = {
 				3,
 				3
 			],
-			"cards_in_hand": [
+			"french_logistic_preparations": 0,
+			"winter": 1,
+			"hand": [
 				[
 					3,
 					9,
@@ -5969,23 +5573,6 @@ const data = {
 					68
 				]
 			],
-			"removed_cards": [
-				[
-					2,
-					6,
-					19,
-					43
-				],
-				[
-					55,
-					59,
-					63,
-					71,
-					78
-				]
-			],
-			"french_logistic_preparations": false,
-			"winter": true,
 			"deck": [
 				[
 					1,
@@ -6112,7 +5699,9 @@ const data = {
 				3,
 				3
 			],
-			"cards_in_hand": [
+			"french_logistic_preparations": 0,
+			"winter": 1,
+			"hand": [
 				[
 					20,
 					25,
@@ -6127,28 +5716,6 @@ const data = {
 					91
 				]
 			],
-			"removed_cards": [
-				[
-					15,
-					16,
-					17,
-					18,
-					19,
-					40,
-					43,
-					52
-				],
-				[
-					69,
-					71,
-					73,
-					74,
-					78,
-					88
-				]
-			],
-			"french_logistic_preparations": false,
-			"winter": true,
 			"deck": [
 				[
 					12,
@@ -6266,8 +5833,6 @@ const data = {
 	],
 	"leaders": [
 		{
-			"id": 0,
-			"faction": 0,
 			"name": "Tsar Alexander I",
 			"seniority": 4,
 			"vp": 5,
@@ -6275,8 +5840,6 @@ const data = {
 			"log_name": "Alexander I"
 		},
 		{
-			"id": 1,
-			"faction": 0,
 			"name": "Mikhail Kutuzov",
 			"seniority": 3,
 			"vp": 2,
@@ -6284,8 +5847,6 @@ const data = {
 			"log_name": "Kutuzov"
 		},
 		{
-			"id": 2,
-			"faction": 0,
 			"name": "Barclay de Tolly",
 			"seniority": 2,
 			"vp": 1,
@@ -6293,8 +5854,6 @@ const data = {
 			"log_name": "de Tolly"
 		},
 		{
-			"id": 3,
-			"faction": 0,
 			"name": "Pyotr Bagration",
 			"seniority": 2,
 			"vp": 1,
@@ -6302,8 +5861,6 @@ const data = {
 			"log_name": "Bagration"
 		},
 		{
-			"id": 4,
-			"faction": 0,
 			"name": "Alexander Tormasov",
 			"seniority": 2,
 			"vp": 1,
@@ -6311,8 +5868,6 @@ const data = {
 			"log_name": "Tormasov"
 		},
 		{
-			"id": 5,
-			"faction": 0,
 			"name": "Peter Wittgenstein",
 			"seniority": 1,
 			"vp": 1,
@@ -6320,8 +5875,6 @@ const data = {
 			"log_name": "Wittgenstein"
 		},
 		{
-			"id": 6,
-			"faction": 0,
 			"name": "Pavel Chichagov",
 			"seniority": 1,
 			"vp": 1,
@@ -6329,8 +5882,6 @@ const data = {
 			"log_name": "Chichagov"
 		},
 		{
-			"id": 7,
-			"faction": 0,
 			"name": "Matvei Platov",
 			"seniority": 1,
 			"vp": 0,
@@ -6338,8 +5889,6 @@ const data = {
 			"log_name": "Platov"
 		},
 		{
-			"id": 8,
-			"faction": 1,
 			"name": "Emperor Napoléon",
 			"seniority": 4,
 			"vp": 10,
@@ -6347,8 +5896,6 @@ const data = {
 			"log_name": "Napoléon"
 		},
 		{
-			"id": 9,
-			"faction": 1,
 			"name": "Jérôme Bonaparte",
 			"seniority": 3,
 			"vp": 3,
@@ -6356,8 +5903,6 @@ const data = {
 			"log_name": "Jérôme"
 		},
 		{
-			"id": 10,
-			"faction": 1,
 			"name": "Eugène de Beauharnais",
 			"seniority": 3,
 			"vp": 3,
@@ -6365,8 +5910,6 @@ const data = {
 			"log_name": "de Beauharnais"
 		},
 		{
-			"id": 11,
-			"faction": 1,
 			"name": "Louis-Nicolas Davout",
 			"seniority": 2,
 			"vp": 2,
@@ -6374,8 +5917,6 @@ const data = {
 			"log_name": "Davout"
 		},
 		{
-			"id": 12,
-			"faction": 1,
 			"name": "Joachim Murat",
 			"seniority": 1,
 			"vp": 2,
@@ -6383,8 +5924,6 @@ const data = {
 			"log_name": "Murat"
 		},
 		{
-			"id": 13,
-			"faction": 1,
 			"name": "Karl von Schwarzenberg",
 			"seniority": 1,
 			"vp": 1,
@@ -6395,267 +5934,214 @@ const data = {
 	"orders": [
 		null,
 		{
-			"id": 1,
 			"owner": 0,
 			"type": 0
 		},
 		{
-			"id": 2,
 			"owner": 0,
 			"type": 0
 		},
 		{
-			"id": 3,
 			"owner": 0,
 			"type": 0
 		},
 		{
-			"id": 4,
 			"owner": 0,
 			"type": 0
 		},
 		{
-			"id": 5,
 			"owner": 0,
 			"type": 1
 		},
 		{
-			"id": 6,
 			"owner": 0,
 			"type": 1
 		},
 		{
-			"id": 7,
 			"owner": 0,
 			"type": 2
 		},
 		{
-			"id": 8,
 			"owner": 0,
 			"type": 2
 		},
 		{
-			"id": 9,
 			"owner": 0,
 			"type": 2
 		},
 		{
-			"id": 10,
 			"owner": 0,
 			"type": 2
 		},
 		{
-			"id": 11,
 			"owner": 0,
 			"type": 2
 		},
 		{
-			"id": 12,
 			"owner": 0,
 			"type": 3
 		},
 		{
-			"id": 13,
 			"owner": 0,
 			"type": 3
 		},
 		{
-			"id": 14,
 			"owner": 0,
 			"type": 3
 		},
 		{
-			"id": 15,
 			"owner": 0,
 			"type": 3
 		},
 		{
-			"id": 16,
 			"owner": 0,
 			"type": 4
 		},
 		{
-			"id": 17,
 			"owner": 0,
 			"type": 4
 		},
 		{
-			"id": 18,
 			"owner": 0,
 			"type": 5
 		},
 		{
-			"id": 19,
 			"owner": 0,
 			"type": 5
 		},
 		{
-			"id": 20,
 			"owner": 0,
 			"type": 6
 		},
 		{
-			"id": 21,
 			"owner": 0,
 			"type": 6
 		},
 		{
-			"id": 22,
 			"owner": 0,
 			"type": 7
 		},
 		{
-			"id": 23,
 			"owner": 0,
 			"type": 8
 		},
 		{
-			"id": 24,
 			"owner": 0,
 			"type": 8
 		},
 		{
-			"id": 25,
 			"owner": 0,
 			"type": 9
 		},
 		{
-			"id": 26,
 			"owner": 0,
 			"type": 9
 		},
 		{
-			"id": 27,
 			"owner": 0,
 			"type": 9
 		},
 		{
-			"id": 28,
 			"owner": 0,
 			"type": 9
 		},
 		{
-			"id": 29,
 			"owner": 1,
 			"type": 0
 		},
 		{
-			"id": 30,
 			"owner": 1,
 			"type": 0
 		},
 		{
-			"id": 31,
 			"owner": 1,
 			"type": 0
 		},
 		{
-			"id": 32,
 			"owner": 1,
 			"type": 0
 		},
 		{
-			"id": 33,
 			"owner": 1,
 			"type": 0
 		},
 		{
-			"id": 34,
 			"owner": 1,
 			"type": 1
 		},
 		{
-			"id": 35,
 			"owner": 1,
 			"type": 2
 		},
 		{
-			"id": 36,
 			"owner": 1,
 			"type": 2
 		},
 		{
-			"id": 37,
 			"owner": 1,
 			"type": 2
 		},
 		{
-			"id": 38,
 			"owner": 1,
 			"type": 2
 		},
 		{
-			"id": 39,
 			"owner": 1,
 			"type": 2
 		},
 		{
-			"id": 40,
 			"owner": 1,
 			"type": 3
 		},
 		{
-			"id": 41,
 			"owner": 1,
 			"type": 3
 		},
 		{
-			"id": 42,
 			"owner": 1,
 			"type": 3
 		},
 		{
-			"id": 43,
 			"owner": 1,
 			"type": 4
 		},
 		{
-			"id": 44,
 			"owner": 1,
 			"type": 5
 		},
 		{
-			"id": 45,
 			"owner": 1,
 			"type": 5
 		},
 		{
-			"id": 46,
 			"owner": 1,
 			"type": 7
 		},
 		{
-			"id": 47,
 			"owner": 1,
 			"type": 8
 		},
 		{
-			"id": 48,
 			"owner": 1,
 			"type": 8
 		},
 		{
-			"id": 49,
 			"owner": 1,
 			"type": 8
 		},
 		{
-			"id": 50,
 			"owner": 1,
 			"type": 9
 		},
 		{
-			"id": 51,
 			"owner": 1,
 			"type": 9
 		},
 		{
-			"id": 52,
 			"owner": 1,
 			"type": 9
 		},
 		{
-			"id": 53,
 			"owner": 1,
 			"type": 9
 		}

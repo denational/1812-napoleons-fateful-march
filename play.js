@@ -204,7 +204,7 @@ function last_card(player) {
 
 /* LEADERS */
 function leader_faction(leader) {
-	return data.leaders[leader].faction
+	return leader >= FIRST_RUSSIAN_LEADER && leader <= LAST_RUSSIAN_LEADER ? RUSSIA : FRANCE
 }
 
 function leader_short_name(leader) {
@@ -1191,7 +1191,7 @@ function define_buttons() {
 
 	for (let player = RUSSIA; player <= FRANCE; ++player) {
 		for (let card of RESOURCE_PHASE_CARD_OPTIONS[player])
-			action_button_with_argument("card_button", card, `#${data.cards[card].id} ${data.cards[card].name}`)
+			action_button_with_argument("card_button", card, `#${card >= FIRST_FRENCH_CARD ? card - 54 : card} ${data.cards[card].name}`)
 	}
 
 	confirm_action_button("end_place_orders", "Done", "You have not yet placed all orders. Confirm passing?")
@@ -1264,7 +1264,7 @@ function on_prompt(text) {
 	return escape_text(text)
 }
 
-// eslint-disable-next-line no-unused-vars
+
 function on_log(text, ix) {
 	var p = document.createElement("div")
 

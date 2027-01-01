@@ -1,5 +1,5 @@
 // === 1812 FRAMEWORK ===
-// See MODIFICATIONS.md for a
+// See MODIFICATIONS.md for a more comprehensive overview.
 
 /* MODIFIED FRAMEWORK FOR 1812 */
 
