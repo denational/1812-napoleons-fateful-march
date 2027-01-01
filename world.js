@@ -441,6 +441,12 @@ function define_stack(action, id, rect, options) {
 		.stack(rect, options)
 }
 
+function define_fixed_stack(action, id, rect, options) {
+	return define_thing(action, id)
+		.keyword("fixed_stack")
+		.stack(rect, options)
+}
+
 function define_layout(action, id, rect, keywords, styles) {
 	return define_thing(action, id)
 		.keyword("layout")

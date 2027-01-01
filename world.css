@@ -30,7 +30,7 @@ body.hide-pieces .piece { display: none }
 	pointer-events: auto;
 }
 
-.stack {
+.stack, .fixed_stack {
 	pointer-events: none;
 }
 
