@@ -706,6 +706,12 @@ function on_init() {
 			minor_dx: 0, minor_dy: 36,
 			threshold: 1, wrap: 60,
 		})
+		define_fixed_stack("fixed_stack", area, layout[area_name(area)], {
+			dx: -8, dy: -40,
+			major_dx: -4, major_dy: -51,
+			minor_dx: 0, minor_dy: 36,
+			threshold: 100, wrap: 60,
+		})
 		define_stack("orders_stack", area, translate_x(layout[area_name(area)], 60), {
 			dx: 0, dy: -85,
 			major_dx: 0, major_dy: -125
@@ -1000,8 +1006,10 @@ function update_sps() {
 				if (area === FRENCH_CASUALTIES) {
 					populate_sp(entry, id, "fr_casualties", 0)
 				} else {
-					if (R === player || !has_friendly_leader(player, area))
+					if (player === R)
 						populate_sp(entry, id, "area_stack", area)
+					else if(!has_friendly_leader(player, area))
+						populate_sp(entry, id, "fixed_stack", area)
 				}
 			} else {
 				if (R === player || !has_leader_on_connection(player, from, area))
@@ -1018,8 +1026,10 @@ function update_sps() {
 			else if (strength === HALF_STRENGTH || river_crossing)
 				populate_half_strength(player, id, strength === HALF_STRENGTH)
 
-			populate("sp", id, "sp-text", id)
-			update_text("sp-text", id, num)
+			if(R===player) {
+				populate("sp", id, "sp-text", id)
+				update_text("sp-text", id, num)
+			}
 
 			incr_used(player, type)
 		}

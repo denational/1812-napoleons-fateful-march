@@ -1851,14 +1851,45 @@ function update_visible_sps() {
 	for_each_player(player => map_for_each(G.sps, area => set_visible_sp(player, area)))
 }
 
+function split_sp_by_pieces(num, sp) {
+	var split = [1, 2]
+	if (sp_type(sp) === 0) {
+		split = [1, 2, 5, 10]
+	}
+	var show = (sp_player(sp) === R)
+	var result = []
+	while (num > 0) {
+		var count = Math.floor(num / split[split.length - 1])
+		for (var i = 0; i < count; i++) {
+			result.push(pack_sp(sp_player(sp), sp_area(sp), sp_type(sp), show ? (split[split.length - 1]) : 1, 1, 0, 0))
+		}
+		num %= split[split.length - 1]
+		split.length -= 1
+	}
+	return result
+}
+
 function filter_sps(role) {
 	var filtered_sps = object_copy(G.sps)
 	map_for_each(G.sps, (area, sps) => {
+		var place_1_sp_top = [0, 0]
+		var collapsed = []
 		for (let sp of sps) {
-			if (sp_player(sp) === role || is_visible_sp(sp))
+			if (sp_player(sp) === role) {
+				collapsed.push(sp)
 				continue
-			set_delete(map_get(filtered_sps, area), sp)
+			}
+			var side = sp_player(sp)
+			var num = sp_num(sp)
+			if (!place_1_sp_top[side]) {
+				place_1_sp_top[side] = sp
+				collapsed.push(...split_sp_by_pieces(1, sp))
+				collapsed.push(...split_sp_by_pieces(num - 1, sp))
+			} else {
+				collapsed.push(...split_sp_by_pieces(num, place_1_sp_top[side]))
+			}
 		}
+		map_set(filtered_sps, area, collapsed)
 	})
 	return filtered_sps
 }
